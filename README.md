@@ -1,3 +1,4 @@
+@'
 # VirtualLab
 
 An interactive **2D virtual Physics laboratory** for Ethiopian high school students.
@@ -13,7 +14,7 @@ VirtualLab lets students explore physics concepts through hands-on, browser-base
 
 ## Status
 
-🚧 Early development — structure and features are being defined.
+Early development — structure and features are being defined.
 
 ## Getting Started
 
@@ -25,15 +26,18 @@ Setup and usage instructions will be added as the project evolves.
 
 ## Project Structure
 
-This project is organized as a monorepo with three applications sharing **one** centralized backend:
+This project is organized as a monorepo with three applications sharing one centralized backend:
 
-```
-virtuallab/
-├── backend/     # Database, auth, shared services, APIs, core business logic (single source of truth)
-├── dashboard/   # Admin dashboard — own env config, administrative operations
-└── frontend/    # User-facing app — user interactions and role-based access control (RBAC)
-```
+- `backend/` — Database, authentication, shared services, APIs, and core business logic.
+- `dashboard/` — Administrative dashboard.
+- `frontend/` — User-facing application with role-based access control.
+- `docs/` — Project documentation.
 
-> **Important:** The dashboard and frontend both connect to the **same** backend. Do not create separate backends for them.
+The dashboard and frontend both connect to the same backend. Do not create separate backends for them.
 
 Mentors initialize each of the three applications and keep the implementation clean.
+
+## Documentation
+
+See the `docs/` directory for project architecture, team assignments, task planning, and Git workflow.
+'@ | Set-Content -Encoding utf8 README.md
