@@ -1,0 +1,166 @@
+[1mdiff --git a/.gitignore b/.gitignore[m
+[1mnew file mode 100644[m
+[1mindex 0000000..e69de29[m
+[1mdiff --git a/README.md b/README.md[m
+[1mindex 64cd00d..320622d 100644[m
+[1m--- a/README.md[m
+[1m+++ b/README.md[m
+[36m@@ -1,2 +1,14 @@[m
+[31m-# virtuallab[m
+[31m-VIrtualLab — interactive 2D virtual Physics laboratory for Ethiopian high school students.[m
+[32m+[m[32m# VirtualLab[m
+[32m+[m
+[32m+[m[32mVirtualLab is a collaborative virtual laboratory platform.[m
+[32m+[m
+[32m+[m[32m## Project Structure[m
+[32m+[m
+[32m+[m[32m- backend/ - Backend services and APIs[m
+[32m+[m[32m- dashboard/ - Administrative dashboard[m
+[32m+[m[32m- frontend/ - Main user-facing application[m
+[32m+[m[32m- docs/ - Project documentation[m
+[32m+[m
+[32m+[m[32m## Documentation[m
+[32m+[m
+[32m+[m[32mSee the docs directory for project architecture, team assignments, task planning, and Git workflow.[m
+[1mdiff --git a/docs/git-workflow.md b/docs/git-workflow.md[m
+[1mnew file mode 100644[m
+[1mindex 0000000..9bf1e81[m
+[1m--- /dev/null[m
+[1m+++ b/docs/git-workflow.md[m
+[36m@@ -0,0 +1,159 @@[m
+[32m+[m[32m# VIrtualLab — Git Workflow & Collaboration Standard[m
+[32m+[m
+[32m+[m[32m**Project:** VIrtualLab (Version 1 MVP)[m[41m  [m
+[32m+[m[32m**Repository:** `https://github.com/SPEC-DEVELOPERS-ORG/virtuallab`[m[41m  [m
+[32m+[m[32m**Version:** 1.0[m[41m  [m
+[32m+[m[32m**Last updated:** 2026-12-01[m
+[32m+[m
+[32m+[m[32m---[m
+[32m+[m
+[32m+[m[32m## 1. Purpose[m
+[32m+[m
+[32m+[m[32mThis document defines how the 5-developer **VIrtualLab** team (`Elias Merga`, `Tekleyesus Getachew`, `Bekam Tilahun`, `Yishilgeta Shanbel`, `Tamirat Megersa`) uses Git and GitHub to collaborate safely, prevent merge conflicts, and keep the MVP buildable at all times.[m
+[32m+[m
+[32m+[m[32m---[m
+[32m+[m
+[32m+[m[32m## 2. Branch Structure[m
+[32m+[m
+[32m+[m[32m```text[m
+[32m+[m[32mmain                        # Production-ready, stable release branch (protected)[m
+[32m+[m[32m└── staging                 # Active sprint integration branch (protected)[m
+[32m+[m[32m    ├── feature/be-...      # Backend features (Elias, Tekleyesus)[m
+[32m+[m[32m    ├── feature/fe-...      # Frontend features (Bekam, Yishilgeta, Tamirat)[m
+[32m+[m[32m    ├── fix/...             # Bug fixes[m
+[32m+[m[32m    └── docs/...            # Documentation updates[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m### Branch Rules[m
+[32m+[m[32m- **`main`**: Only receives merges from `staging` (or verified `fix/...` hotfixes) at sprint milestones. Never push directly to `main`.[m
+[32m+[m[32m- **`staging`**: Default base branch for all feature Pull Requests during the 3-week MVP sprint. Must remain buildable (`npm run build` passes).[m
+[32m+[m[32m- **Feature branches**: Created off the latest `staging` for each task.[m
+[32m+[m
+[32m+[m[32m---[m
+[32m+[m
+[32m+[m[32m## 3. Branch Naming Convention[m
+[32m+[m
+[32m+[m[32mUse lowercase kebab-case with clear backend (`be`) or frontend (`fe`) prefixes:[m
+[32m+[m
+[32m+[m[32m| Prefix | Owner / Area | Examples |[m
+[32m+[m[32m|---|---|---|[m
+[32m+[m[32m| `feature/be-` | Backend (`Elias`, `Tekleyesus`) | `feature/be-jwt-auth`, `feature/be-progress-api`, `feature/be-seed-experiments` |[m
+[32m+[m[32m| `feature/fe-` | Frontend (`Bekam`, `Yishilgeta`, `Tamirat`) | `feature/fe-app-shell`, `feature/fe-ohms-law-canvas`, `feature/fe-state-machine` |[m
+[32m+[m[32m| `fix/` | Any developer | `fix/fe-short-circuit-modal`, `fix/be-cors-origin` |[m
+[32m+[m[32m| `docs/` | Any developer | `docs/update-api-contracts` |[m
+[32m+[m
+[32m+[m[32m---[m
+[32m+[m
+[32m+[m[32m## 4. Commit Convention[m
+[32m+[m
+[32m+[m[32mFollow Conventional Commits (`type(scope): short description`):[m
+[32m+[m
+[32m+[m[32m```text[m
+[32m+[m[32mfeat(auth): implement JWT login and role middleware[m
+[32m+[m[32mfeat(canvas): add Ohm's Law resistor and battery snapping[m
+[32m+[m[32mfeat(state-machine): add step validation and demo hint trigger[m
+[32m+[m[32mfeat(progress): add save and resume experiment endpoint[m
+[32m+[m[32mfix(pendulum): correct small-angle period calculation[m
+[32m+[m[32mdocs(architecture): update StudentProgress schema fields[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32mAllowed types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`.[m
+[32m+[m
+[32m+[m[32m---[m
+[32m+[m
+[32m+[m[32m## 5. Daily Workflow & Keeping Branches Updated[m
+[32m+[m
+[32m+[m[32mStart each task from the latest `staging`:[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32mgit switch staging[m
+[32m+[m[32mgit pull origin staging[m
+[32m+[m[32mgit switch -c feature/fe-your-feature[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32mBefore opening a Pull Request, sync your branch with `staging` to resolve any conflicts locally:[m
+[32m+[m
+[32m+[m[32m```bash[m
+[32m+[m[32mgit fetch origin[m
+[32m+[m[32mgit merge origin/staging[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m---[m
+[32m+[m
+[32m+[m[32m## 6. Pull Request (PR) & Code Review Assignments[m
+[32m+[m
+[32m+[m[32m1. Open all feature PRs targeting **`staging`** (never directly to `main` during feature work).[m
+[32m+[m[32m2. Every PR requires **at least 1 approving review** before merging (use **Squash and merge** to keep `staging` history clean).[m
+[32m+[m[32m3. Ensure no `.env` files, secrets, or `node_modules/` are staged.[m
+[32m+[m
+[32m+[m[32m### Cross-Team Review Matrix[m
+[32m+[m
+[32m+[m[32m| Author | Primary Reviewer | Secondary / Integration Reviewer |[m
+[32m+[m[32m|---|---|---|[m
+[32m+[m[32m| **Elias Merga** (Backend Dev 1 / Lead) | Tekleyesus Getachew | Bekam Tilahun (for Auth API contracts) |[m
+[32m+[m[32m| **Tekleyesus Getachew** (Backend Dev 2) | Elias Merga | Tamirat Megersa (for Step JSON & Progress APIs) |[m
+[32m+[m[32m| **Bekam Tilahun** (Frontend Dev 1) | Tamirat Megersa | Elias Merga (for Auth & Reports integration) |[m
+[32m+[m[32m| **Yishilgeta Shanbel** (Frontend Dev 2) | Tamirat Megersa | Bekam Tilahun |[m
+[32m+[m[32m| **Tamirat Megersa** (Frontend Dev 3) | Yishilgeta Shanbel | Tekleyesus Getachew (for Progress sync) |[m
+[32m+[m
+[32m+[m[32m### PR Description Template[m
+[32m+[m
+[32m+[m[32m```markdown[m
+[32m+[m[32m## What[m
+[32m+[m[32mBrief summary of the changes implemented.[m
+[32m+[m
+[32m+[m[32m## Related Task[m
+[32m+[m[32mRefers to Task ID in `team_assignments.md` (e.g., FE2-2).[m
+[32m+[m
+[32m+[m[32m## Testing Done[m
+[32m+[m[32m- [ ] Tested locally on desktop and mobile (`360px`) viewport[m
+[32m+[m[32m- [ ] Verified API / state transitions without console errors[m
+[32m+[m[32m- [ ] Confirmed no secrets or `.env` files committed[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m---[m
+[32m+[m
+[32m+[m[32m## 7. Environment Variable (`.env`) & Conflict Prevention[m
+[32m+[m
+[32m+[m[32mTo prevent merge conflicts and secret leaks across the 5-person team:[m
+[32m+[m
+[32m+[m[32m1. **Never commit `.env` files.** Both `frontend/.env`, `dashboard/.env`, and `backend/.env` are listed in `.gitignore`.[m
+[32m+[m[32m2. **Maintain `.env.example` templates:** Only commit placeholder keys (`backend/.env.example`, `frontend/.env.example`, and `dashboard/.env.example`).[m
+[32m+[m[32m3. **Coordinate shared files:** Notify the team in chat before modifying `package.json`, `backend/models/*`, `backend/seed/*`, or shared frontend state interfaces (`WorkspaceState`).[m
+[32m+[m
+[32m+[m[32m### Required `.env.example` Templates[m
+[32m+[m
+[32m+[m[32m**`backend/.env.example`**[m
+[32m+[m[32m```env[m
+[32m+[m[32mPORT=5000[m
+[32m+[m[32mMONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/virtuallab?retryWrites=true&w=majority[m
+[32m+[m[32mJWT_SECRET=replace_with_strong_random_secret[m
+[32m+[m[32mJWT_EXPIRES_IN=24h[m
+[32m+[m[32mCLIENT_URL=http://localhost:5173[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m**`frontend/.env.example`**[m
+[
