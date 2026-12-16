@@ -4,6 +4,7 @@ const cors = require('cors');
 const compression = require('compression');
 const morgan = require('morgan');
 const { getEnv } = require('./config/env');
+const healthRoutes = require('./routes/health.routes');
 const notFoundHandler = require('./middleware/not-found');
 const errorHandler = require('./middleware/error-handler');
 
@@ -38,6 +39,9 @@ function createApp() {
   // Request body parsing
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true }));
+
+  // Health check endpoint
+  app.use('/api/v1/health', healthRoutes);
 
   // Unmatched routes and centralized error handling
   app.use(notFoundHandler);
