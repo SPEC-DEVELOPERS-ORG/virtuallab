@@ -6,6 +6,7 @@ const request = require('supertest');
 const mongoose = require('mongoose');
 const app = require('../app');
 const User = require('../models/User');
+const { hashPassword } = require('../utils/password');
 
 const ORIGINAL_SECRET = process.env.JWT_SECRET;
 const originalFindOne = User.findOne;
@@ -118,5 +119,39 @@ describe('POST /api/v1/auth/register', () => {
     assert.equal(response.status, 409);
     assert.equal(response.body.success, false);
     assert.equal(response.body.error.code, 'EMAIL_ALREADY_EXISTS');
+  });
+});
+
+describe('POST /api/v1/auth/login', () => {
+  it('authenticates valid credentials and returns JWT without passwordHash', async () => {
+    const passwordHash = await hashPassword('CorrectPass123');
+
+    User.findOne = () => ({
+      select: async () => ({
+        _id: new mongoose.Types.ObjectId('507f1f77bcf86cd799439011'),
+        fullName: 'Abebe Bikila',
+        email: 'abebe@example.com',
+        passwordHash,
+        role: 'student',
+        gradeLevel: 'Grade 11',
+        school: null,
+        createdAt: new Date('2026-12-16T00:00:00.000Z'),
+        updatedAt: new Date('2026-12-16T00:00:00.000Z'),
+      }),
+    });
+
+    const response = await request(app)
+      .post('/api/v1/auth/login')
+      .send({
+        email: 'Abebe@Example.com',
+        password: 'CorrectPass123',
+      });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(typeof response.body.data.token, 'string');
+    assert.equal(response.body.data.user.email, 'abebe@example.com');
+    assert.equal(response.body.data.user.role, 'student');
+    assert.equal(response.body.data.user.passwordHash, undefined);
   });
 });
