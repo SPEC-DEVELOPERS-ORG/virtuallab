@@ -15,7 +15,27 @@ async function hashPassword(plainTextPassword) {
   return bcrypt.hash(plainTextPassword, SALT_ROUNDS);
 }
 
+/**
+ * Safely compares a plaintext password against a stored bcrypt hash.
+ * @param {string} plainTextPassword
+ * @param {string} passwordHash
+ * @returns {Promise<boolean>}
+ */
+async function comparePassword(plainTextPassword, passwordHash) {
+  if (
+    typeof plainTextPassword !== 'string' ||
+    typeof passwordHash !== 'string' ||
+    plainTextPassword.length === 0 ||
+    passwordHash.length === 0
+  ) {
+    return false;
+  }
+
+  return bcrypt.compare(plainTextPassword, passwordHash);
+}
+
 module.exports = {
   SALT_ROUNDS,
   hashPassword,
+  comparePassword,
 };
