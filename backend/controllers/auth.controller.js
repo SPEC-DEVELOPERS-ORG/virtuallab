@@ -1,0 +1,21 @@
+const authService = require('../services/auth.service');
+
+/**
+ * POST /api/v1/auth/register
+ * Registers a new student or teacher account and returns a signed JWT.
+ */
+async function register(req, res, next) {
+  try {
+    const result = await authService.registerUser(req.body);
+    return res.status(201).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = {
+  register,
+};
