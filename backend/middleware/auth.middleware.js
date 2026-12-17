@@ -1,4 +1,5 @@
 const { verifyAuthToken } = require('../utils/jwt');
+const { AppError } = require('./error-handler');
 
 /**
  * Extracts a Bearer token from the Authorization header.
@@ -26,7 +27,15 @@ function extractBearerToken(req) {
 function requireAuth(req, _res, next) {
   try {
     const token = extractBearerToken(req);
-    verifyAuthToken(token);
+    if (!token) {
+      throw new AppError('Authentication token is required.', 401, 'UNAUTHORIZED');
+    }
+
+    const claims = verifyAuthToken(token);
+    if (!claims?.sub || !claims?.role) {
+      throw new AppError('Invalid authentication token.', 401, 'INVALID_TOKEN');
+    }
+
     return next();
   } catch (error) {
     return next(error);
