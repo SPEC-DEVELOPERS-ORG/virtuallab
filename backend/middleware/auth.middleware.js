@@ -48,7 +48,30 @@ function requireAuth(req, _res, next) {
   }
 }
 
+/**
+ * Middleware factory enforcing role-based access control.
+ * Must run after requireAuth.
+ * @param {...string} allowedRoles
+ * @returns {import('express').RequestHandler}
+ */
+function requireRole(...allowedRoles) {
+  const roles = allowedRoles.flat();
+
+  return (req, _res, next) => {
+    if (!req.user) {
+      return next(new AppError('Authentication is required.', 401, 'UNAUTHORIZED'));
+    }
+
+    if (!roles.includes(req.user.role)) {
+      return next(new AppError('You do not have permission to access this resource.', 403, 'FORBIDDEN'));
+    }
+
+    return next();
+  };
+}
+
 module.exports = {
   extractBearerToken,
   requireAuth,
+  requireRole,
 };
