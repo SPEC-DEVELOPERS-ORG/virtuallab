@@ -4,12 +4,66 @@ const { hashPassword, comparePassword, sanitizeUser } = require('../utils/passwo
 const { signAuthToken } = require('../utils/jwt');
 const { AppError } = require('../middleware/error-handler');
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD_LENGTH = 6;
+
+/**
+ * Validates and normalizes registration payload fields.
+ * @param {object} payload
+ * @returns {{ fullName: string, email: string, password: string, role: string, gradeLevel: string | null, school: string | null }}
+ */
+function validateRegisterInput(payload) {
+  if (!payload || typeof payload !== 'object') {
+    throw new AppError('Request body must be a JSON object.', 400, 'VALIDATION_ERROR');
+  }
+
+  const fullName = typeof payload.fullName === 'string' ? payload.fullName.trim() : '';
+  const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
+  const password = typeof payload.password === 'string' ? payload.password : '';
+  const role = payload.role === undefined ? 'student' : String(payload.role).trim();
+  const gradeLevel =
+    typeof payload.gradeLevel === 'string' && payload.gradeLevel.trim() !== ''
+      ? payload.gradeLevel.trim()
+      : null;
+  const school =
+    typeof payload.school === 'string' && payload.school.trim() !== ''
+      ? payload.school.trim()
+      : null;
+
+  if (fullName.length < 2 || fullName.length > 100) {
+    throw new AppError(
+      'Full name is required and must be between 2 and 100 characters.',
+      400,
+      'VALIDATION_ERROR'
+    );
+  }
+
+  if (!EMAIL_REGEX.test(email)) {
+    throw new AppError('A valid email address is required.', 400, 'VALIDATION_ERROR');
+  }
+
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    throw new AppError(
+      `Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`,
+      400,
+      'VALIDATION_ERROR'
+    );
+  }
+
+  if (!USER_ROLES.includes(role)) {
+    throw new AppError('Role must be either student or teacher.', 400, 'VALIDATION_ERROR');
+  }
+
+  return {
+    fullName,
+    email,
+    password,
+    role,
+    gradeLevel,
+    school,
+  };
+}
+
 module.exports = {
-  User,
-  USER_ROLES,
-  hashPassword,
-  comparePassword,
-  sanitizeUser,
-  signAuthToken,
-  AppError,
+  validateRegisterInput,
 };
