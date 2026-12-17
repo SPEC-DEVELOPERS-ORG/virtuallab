@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" rx="24" fill="#EAF3FF"/><circle cx="514" cy="84" r="93" fill="#D9E9FF"/>
+  <path d="M139 102v68h71m-71 88v-64h71m219-92v68h-70m70 88v-64h-70" stroke="#3569B8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M210 170h43l12-18 20 36 20-36 20 36 20-36 18 18h25" stroke="#2563EB" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M210 194h85m30 0h43" stroke="#3569B8" stroke-width="8" stroke-linecap="round"/>
+  <rect x="285" y="188" width="40" height="12" rx="4" fill="#F59E0B"/>
+  <path d="M240 102v37m-17 0h34m-25 9v20m-9-11 9 11 9-11" stroke="#2E8B7D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="139" cy="102" r="13" fill="#fff" stroke="#3569B8" stroke-width="7"/><circle cx="429" cy="102" r="13" fill="#fff" stroke="#3569B8" stroke-width="7"/>
+  <text x="240" y="82" text-anchor="middle" fill="#25558F" font-family="Arial,sans-serif" font-size="20" font-weight="700">V</text>
+  <text x="286" y="250" text-anchor="middle" fill="#64748B" font-family="Arial,sans-serif" font-size="16">A simple series circuit</text>
+</svg>
