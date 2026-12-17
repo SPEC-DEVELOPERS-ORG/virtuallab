@@ -1,10 +1,17 @@
 const mongoose = require('mongoose');
 
+const USER_ROLES = ['student', 'teacher'];
+
 const userSchema = new mongoose.Schema(
   {
     fullName: {
       type: String,
       trim: true,
+    },
+    role: {
+      type: String,
+      enum: USER_ROLES,
+      default: 'student',
     },
     gradeLevel: {
       type: String,
@@ -25,3 +32,4 @@ const userSchema = new mongoose.Schema(
 const User = mongoose.model('User', userSchema);
 
 module.exports = User;
+module.exports.USER_ROLES = USER_ROLES;
