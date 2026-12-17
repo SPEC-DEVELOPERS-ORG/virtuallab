@@ -120,6 +120,65 @@ Returned when MongoDB is disconnected, connecting, or disconnecting:
 }
 ```
 
+## Authentication & RBAC APIs
+
+All authentication endpoints are mounted under `/api/v1/auth`.
+
+### Security & Token Configuration
+
+- **Password hashing:** Passwords are hashed using `bcryptjs` with **10 salt rounds** and stored only as `passwordHash` (`select: false` on the `User` Mongoose schema and stripped from JSON serialization).
+- **JWT signing & expiration:** Signed with `jsonwebtoken` using `JWT_SECRET` and a default expiration of **24 hours** (`JWT_EXPIRES_IN=24h`). Token payloads contain only `{ sub, role, email }`.
+- **Supported roles:** `student` (default) and `teacher`.
+- **Middleware:**
+  - `requireAuth` (`middleware/auth.middleware.js`): Extracts and verifies `Authorization: Bearer <token>`, rejecting missing, invalid, or expired tokens with `401` and attaching `req.user` (`{ id, role, email }`).
+  - `requireRole(...roles)` (`middleware/auth.middleware.js`): Enforces `student` / `teacher` role access after `requireAuth`, returning `403 FORBIDDEN` for unauthorized roles.
+
+### Endpoints
+
+#### `POST /api/v1/auth/register` (Public)
+
+Registers a new `student` or `teacher` account and returns `201 Created` with a signed JWT and sanitized user profile.
+
+Request body:
+
+```json
+{
+  "fullName": "Abebe Bikila",
+  "email": "abebe@example.com",
+  "password": "Password123",
+  "role": "student",
+  "gradeLevel": "Grade 11",
+  "school": "Addis High School"
+}
+```
+
+Duplicate email registrations return `409 Conflict` (`EMAIL_ALREADY_EXISTS`).
+
+#### `POST /api/v1/auth/login` (Public)
+
+Authenticates credentials and returns `200 OK` with `{ token, user }`. Invalid credentials return `401 Unauthorized` (`INVALID_CREDENTIALS`).
+
+Request body:
+
+```json
+{
+  "email": "abebe@example.com",
+  "password": "Password123"
+}
+```
+
+#### `GET /api/v1/auth/me` (Protected — `requireAuth`)
+
+Requires `Authorization: Bearer <token>` and returns `200 OK` with the authenticated user's safe profile (`{ user }`). Missing or invalid tokens return `401 Unauthorized`.
+
+### Local Authentication Testing
+
+1. Run the automated suite (uses mocked Mongoose persistence and unit-level JWT/bcrypt checks; no live MongoDB required):
+   ```bash
+   npm test
+   ```
+2. For manual testing against a running server, configure `backend/.env` with a valid `MONGODB_URI` and `JWT_SECRET`, start the server with `npm run dev`, and test `/api/v1/auth/register`, `/api/v1/auth/login`, and `/api/v1/auth/me`.
+
 ## Troubleshooting
 
 - **Startup fails with `Missing required environment variable(s)`:** Ensure `backend/.env` exists and defines `MONGODB_URI`, `JWT_SECRET`, and `CLIENT_URL`.
