@@ -36,6 +36,12 @@ function requireAuth(req, _res, next) {
       throw new AppError('Invalid authentication token.', 401, 'INVALID_TOKEN');
     }
 
+    req.user = {
+      id: String(claims.sub),
+      role: claims.role,
+      email: claims.email || null,
+    };
+
     return next();
   } catch (error) {
     return next(error);
