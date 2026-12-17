@@ -64,6 +64,31 @@ function validateRegisterInput(payload) {
   };
 }
 
+/**
+ * Registers a new user account, hashing the password before persistence.
+ * @param {object} payload
+ * @returns {Promise<{ user: object }>}
+ */
+async function registerUser(payload) {
+  const { fullName, email, password, role, gradeLevel, school } = validateRegisterInput(payload);
+
+  const passwordHash = await hashPassword(password);
+
+  const user = await User.create({
+    fullName,
+    email,
+    passwordHash,
+    role,
+    gradeLevel,
+    school,
+  });
+
+  return {
+    user: sanitizeUser(user),
+  };
+}
+
 module.exports = {
   validateRegisterInput,
+  registerUser,
 };
