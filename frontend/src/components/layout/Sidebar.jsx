@@ -1,0 +1,62 @@
+import { NavLink } from "react-router-dom";
+import Icon from "../common/Icon.jsx";
+
+const links = [
+  { to: "/dashboard", label: "Dashboard", icon: "dashboard" },
+  { to: "/experiments", label: "Experiments", icon: "flask" },
+  { to: "/dashboard", label: "My Progress", icon: "chart" },
+  { to: "/dashboard", label: "Profile", icon: "user" },
+  { to: "/dashboard", label: "Settings", icon: "settings" },
+];
+
+export default function Sidebar({ collapsed, mobileOpen, onNavigate }) {
+  return (
+    <>
+      {mobileOpen && (
+        <button
+          className="drawer-scrim"
+          aria-label="Close navigation"
+          onClick={onNavigate}
+        />
+      )}
+      <aside
+        className={`sidebar ${collapsed ? "sidebar-collapsed" : ""} ${mobileOpen ? "sidebar-mobile-open" : ""}`}
+      >
+        <div className="sidebar-label">LEARNING SPACE</div>
+        <nav aria-label="Main navigation" className="sidebar-nav">
+          {links.map(({ to, label, icon }, index) => (
+            <NavLink
+              key={label}
+              to={to}
+              end={index === 0}
+              onClick={onNavigate}
+              title={collapsed ? label : undefined}
+              className={({ isActive }) =>
+                `nav-link ${isActive && index < 2 ? "nav-link-active" : ""}`
+              }
+            >
+              <Icon name={icon} />
+              <span className="nav-label">{label}</span>
+              {label === "Experiments" && !collapsed && (
+                <span className="nav-count">03</span>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+        {!collapsed && (
+          <div className="sidebar-note">
+            <div className="note-icon">
+              <Icon name="bolt" size={17} />
+            </div>
+            <strong>Keep exploring</strong>
+            <p>Every experiment brings a new discovery.</p>
+          </div>
+        )}
+        <div className="sidebar-bottom">
+          <span className="online-dot" />
+          <span className="nav-label">Lab space ready</span>
+        </div>
+      </aside>
+    </>
+  );
+}

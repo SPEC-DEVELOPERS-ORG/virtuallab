@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" rx="24" fill="#ECF8F5"/><circle cx="512" cy="89" r="94" fill="#D9F0EA"/>
+  <path d="M237 74h166M320 74v19" stroke="#365B72" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="320" cy="94" r="11" fill="#2563EB"/>
+  <path d="M320 96v133" stroke="#64748B" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="320" cy="242" r="27" fill="#F1A945" stroke="#DA8B28" stroke-width="6"/>
+  <path d="M320 112c54 31 89 83 92 135" stroke="#2E8B7D" stroke-width="4" stroke-dasharray="9 11" stroke-linecap="round"/>
+  <path d="M320 110c-53 31-87 83-91 135" stroke="#A2B5C4" stroke-width="4" stroke-dasharray="9 11" stroke-linecap="round"/>
+  <path d="M237 271h166" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round"/>
+  <path d="M431 140v82m-8-10 8 10 8-10" stroke="#2E8B7D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="431" y="128" text-anchor="middle" fill="#24796E" font-family="Arial,sans-serif" font-size="18" font-weight="700">T</text>
+  <text x="320" y="315" text-anchor="middle" fill="#64748B" font-family="Arial,sans-serif" font-size="16">Period depends on string length</text>
+</svg>
