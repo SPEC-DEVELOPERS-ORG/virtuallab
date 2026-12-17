@@ -7,10 +7,12 @@ const mongoose = require('mongoose');
 const app = require('../app');
 const User = require('../models/User');
 const { hashPassword } = require('../utils/password');
+const { signAuthToken } = require('../utils/jwt');
 
 const ORIGINAL_SECRET = process.env.JWT_SECRET;
 const originalFindOne = User.findOne;
 const originalCreate = User.create;
+const originalFindById = User.findById;
 
 beforeEach(() => {
   process.env.JWT_SECRET = 'test-auth-routes-jwt-secret';
@@ -19,6 +21,7 @@ beforeEach(() => {
 afterEach(() => {
   User.findOne = originalFindOne;
   User.create = originalCreate;
+  User.findById = originalFindById;
 
   if (ORIGINAL_SECRET === undefined) delete process.env.JWT_SECRET;
   else process.env.JWT_SECRET = ORIGINAL_SECRET;
@@ -207,5 +210,49 @@ describe('POST /api/v1/auth/login', () => {
     assert.equal(response.status, 400);
     assert.equal(response.body.success, false);
     assert.equal(response.body.error.code, 'VALIDATION_ERROR');
+  });
+});
+
+describe('GET /api/v1/auth/me', () => {
+  it('returns the authenticated user profile when Bearer token is valid', async () => {
+    const userId = '507f1f77bcf86cd799439011';
+    const token = signAuthToken({
+      id: userId,
+      email: 'abebe@example.com',
+      role: 'student',
+    });
+
+    User.findById = async () => ({
+      _id: new mongoose.Types.ObjectId(userId),
+      fullName: 'Abebe Bikila',
+      email: 'abebe@example.com',
+      role: 'student',
+      gradeLevel: 'Grade 11',
+      school: null,
+      createdAt: new Date('2026-12-16T00:00:00.000Z'),
+      updatedAt: new Date('2026-12-16T00:00:00.000Z'),
+    });
+
+    const response = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${token}`);
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(response.body.data.user.id, userId);
+    assert.equal(response.body.data.user.email, 'abebe@example.com');
+    assert.equal(response.body.data.user.passwordHash, undefined);
+  });
+
+  it('rejects missing or invalid Bearer tokens with 401', async () => {
+    const missingRes = await request(app).get('/api/v1/auth/me');
+    assert.equal(missingRes.status, 401);
+    assert.equal(missingRes.body.error.code, 'UNAUTHORIZED');
+
+    const invalidRes = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', 'Bearer invalid.token.here');
+    assert.equal(invalidRes.status, 401);
+    assert.equal(invalidRes.body.error.code, 'INVALID_TOKEN');
   });
 });
