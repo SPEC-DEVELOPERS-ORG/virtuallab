@@ -103,7 +103,32 @@ async function registerUser(payload) {
   }
 }
 
+/**
+ * Validates login request credentials.
+ * @param {object} payload
+ * @returns {{ email: string, password: string }}
+ */
+function validateLoginInput(payload) {
+  if (!payload || typeof payload !== 'object') {
+    throw new AppError('Request body must be a JSON object.', 400, 'VALIDATION_ERROR');
+  }
+
+  const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
+  const password = typeof payload.password === 'string' ? payload.password : '';
+
+  if (!EMAIL_REGEX.test(email)) {
+    throw new AppError('A valid email address is required.', 400, 'VALIDATION_ERROR');
+  }
+
+  if (password.length === 0) {
+    throw new AppError('Password is required.', 400, 'VALIDATION_ERROR');
+  }
+
+  return { email, password };
+}
+
 module.exports = {
   validateRegisterInput,
+  validateLoginInput,
   registerUser,
 };
