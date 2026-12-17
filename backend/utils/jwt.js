@@ -17,14 +17,33 @@ function getJwtSecret() {
 }
 
 /**
+ * Builds a minimal, safe authentication JWT payload without sensitive fields.
+ * @param {{ _id?: unknown, id?: string, sub?: string, role: string, email: string }} user
+ * @returns {{ sub: string, role: string, email: string }}
+ */
+function buildAuthPayload(user) {
+  const subject = user?.sub || (user?._id ? String(user._id) : user?.id);
+  if (!subject || !user?.role || !user?.email) {
+    throw new Error('Cannot build JWT payload: user id, role, and email are required.');
+  }
+
+  return {
+    sub: String(subject),
+    role: user.role,
+    email: user.email,
+  };
+}
+
+/**
  * Signs a JSON Web Token using the configured secret and 24-hour default expiration.
- * @param {object} payload
+ * @param {{ _id?: unknown, id?: string, sub?: string, role: string, email: string }} user
  * @param {import('jsonwebtoken').SignOptions} [options]
  * @returns {string}
  */
-function signAuthToken(payload, options = {}) {
+function signAuthToken(user, options = {}) {
   const secret = getJwtSecret();
   const { jwtExpiresIn } = getEnv();
+  const payload = buildAuthPayload(user);
 
   return jwt.sign(payload, secret, {
     expiresIn: jwtExpiresIn || DEFAULT_JWT_EXPIRES_IN,
@@ -57,6 +76,7 @@ function verifyAuthToken(token) {
 
 module.exports = {
   DEFAULT_JWT_EXPIRES_IN,
+  buildAuthPayload,
   signAuthToken,
   verifyAuthToken,
 };
