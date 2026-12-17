@@ -7,6 +7,7 @@ const {
   DEFAULT_JWT_EXPIRES_IN,
   buildAuthPayload,
   signAuthToken,
+  verifyAuthToken,
 } = require('../utils/jwt');
 
 const ORIGINAL_SECRET = process.env.JWT_SECRET;
@@ -65,6 +66,45 @@ describe('JWT signing and expiration', () => {
     assert.throws(
       () => signAuthToken({ id: '1', email: 'a@b.com', role: 'student' }),
       /JWT_SECRET is not set/
+    );
+  });
+});
+
+describe('JWT verification', () => {
+  it('verifies a valid token and returns decoded claims', () => {
+    const token = signAuthToken({
+      id: '507f1f77bcf86cd799439011',
+      email: 'student@example.com',
+      role: 'student',
+    });
+
+    const claims = verifyAuthToken(token);
+    assert.equal(claims.sub, '507f1f77bcf86cd799439011');
+    assert.equal(claims.role, 'student');
+    assert.equal(claims.email, 'student@example.com');
+  });
+
+  it('rejects missing, malformed, and invalid-signature tokens with 401', () => {
+    assert.throws(() => verifyAuthToken(''), (err) => err.statusCode === 401 && err.code === 'UNAUTHORIZED');
+    assert.throws(() => verifyAuthToken('not.a.jwt'), (err) => err.statusCode === 401 && err.code === 'INVALID_TOKEN');
+
+    const signedWithOtherSecret = jwt.sign({ sub: '1' }, 'wrong-secret', { expiresIn: '1h' });
+    assert.throws(
+      () => verifyAuthToken(signedWithOtherSecret),
+      (err) => err.statusCode === 401 && err.code === 'INVALID_TOKEN'
+    );
+  });
+
+  it('rejects expired tokens with 401 TOKEN_EXPIRED', () => {
+    const expiredToken = jwt.sign(
+      { sub: '1', role: 'student', email: 's@example.com' },
+      process.env.JWT_SECRET,
+      { expiresIn: -10 }
+    );
+
+    assert.throws(
+      () => verifyAuthToken(expiredToken),
+      (err) => err.statusCode === 401 && err.code === 'TOKEN_EXPIRED'
     );
   });
 });
