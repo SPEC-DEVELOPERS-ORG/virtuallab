@@ -20,6 +20,11 @@ const userSchema = new mongoose.Schema(
       trim: true,
       match: [EMAIL_REGEX, 'Please provide a valid email address.'],
     },
+    passwordHash: {
+      type: String,
+      required: [true, 'Password hash is required.'],
+      select: false,
+    },
     role: {
       type: String,
       enum: {
@@ -43,6 +48,20 @@ const userSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    toJSON: {
+      transform(_doc, ret) {
+        delete ret.passwordHash;
+        delete ret.__v;
+        return ret;
+      },
+    },
+    toObject: {
+      transform(_doc, ret) {
+        delete ret.passwordHash;
+        delete ret.__v;
+        return ret;
+      },
+    },
   }
 );
 
