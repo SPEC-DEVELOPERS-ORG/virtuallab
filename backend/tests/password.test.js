@@ -2,7 +2,7 @@ process.env.NODE_ENV = 'test';
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { SALT_ROUNDS, hashPassword, sanitizeUser } = require('../utils/password');
+const { SALT_ROUNDS, hashPassword, comparePassword, sanitizeUser } = require('../utils/password');
 
 describe('Password hashing utilities', () => {
   it('configures 10 salt rounds', () => {
@@ -37,5 +37,15 @@ describe('Password hashing utilities', () => {
     assert.equal(sanitized.passwordHash, undefined);
     assert.equal(sanitized.__v, undefined);
     assert.equal(sanitized.email, 'elias@example.com');
+  });
+
+  it('returns true for matching password and false for incorrect password', async () => {
+    const plain = 'PhysicsLab2026!';
+    const hash = await hashPassword(plain);
+
+    assert.equal(await comparePassword(plain, hash), true);
+    assert.equal(await comparePassword('WrongPassword!', hash), false);
+    assert.equal(await comparePassword('', hash), false);
+    assert.equal(await comparePassword(plain, ''), false);
   });
 });
