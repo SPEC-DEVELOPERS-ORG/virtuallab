@@ -154,7 +154,10 @@ async function loginUser(payload) {
     throw new AppError('Invalid email or password.', 401, 'INVALID_CREDENTIALS');
   }
 
+  const token = signAuthToken(user);
+
   return {
+    token,
     user: sanitizeUser(user),
   };
 }
