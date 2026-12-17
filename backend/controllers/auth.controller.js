@@ -16,6 +16,23 @@ async function register(req, res, next) {
   }
 }
 
+/**
+ * POST /api/v1/auth/login
+ * Authenticates an existing user and returns a signed JWT.
+ */
+async function login(req, res, next) {
+  try {
+    const result = await authService.loginUser(req.body);
+    return res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 module.exports = {
   register,
+  login,
 };
