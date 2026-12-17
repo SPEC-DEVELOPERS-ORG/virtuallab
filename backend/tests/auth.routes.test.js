@@ -154,4 +154,58 @@ describe('POST /api/v1/auth/login', () => {
     assert.equal(response.body.data.user.role, 'student');
     assert.equal(response.body.data.user.passwordHash, undefined);
   });
+
+  it('rejects incorrect password with 401 INVALID_CREDENTIALS', async () => {
+    const passwordHash = await hashPassword('CorrectPass123');
+
+    User.findOne = () => ({
+      select: async () => ({
+        _id: new mongoose.Types.ObjectId('507f1f77bcf86cd799439011'),
+        email: 'abebe@example.com',
+        passwordHash,
+        role: 'student',
+      }),
+    });
+
+    const response = await request(app)
+      .post('/api/v1/auth/login')
+      .send({
+        email: 'abebe@example.com',
+        password: 'WrongPassword',
+      });
+
+    assert.equal(response.status, 401);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'INVALID_CREDENTIALS');
+  });
+
+  it('rejects nonexistent email with 401 INVALID_CREDENTIALS', async () => {
+    User.findOne = () => ({
+      select: async () => null,
+    });
+
+    const response = await request(app)
+      .post('/api/v1/auth/login')
+      .send({
+        email: 'missing@example.com',
+        password: 'Password123',
+      });
+
+    assert.equal(response.status, 401);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'INVALID_CREDENTIALS');
+  });
+
+  it('rejects missing or malformed login credentials with 400 VALIDATION_ERROR', async () => {
+    const response = await request(app)
+      .post('/api/v1/auth/login')
+      .send({
+        email: 'invalid-email',
+        password: '',
+      });
+
+    assert.equal(response.status, 400);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'VALIDATION_ERROR');
+  });
 });
