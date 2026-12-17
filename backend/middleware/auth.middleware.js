@@ -1,4 +1,5 @@
 const { verifyAuthToken } = require('../utils/jwt');
+const { USER_ROLES } = require('../models/User');
 const { AppError } = require('./error-handler');
 
 /**
@@ -56,13 +57,16 @@ function requireAuth(req, _res, next) {
  */
 function requireRole(...allowedRoles) {
   const roles = allowedRoles.flat();
+  if (roles.length === 0 || roles.some((role) => !USER_ROLES.includes(role))) {
+    throw new Error(`requireRole only accepts valid user roles: ${USER_ROLES.join(', ')}.`);
+  }
 
   return (req, _res, next) => {
     if (!req.user) {
       return next(new AppError('Authentication is required.', 401, 'UNAUTHORIZED'));
     }
 
-    if (!roles.includes(req.user.role)) {
+    if (!USER_ROLES.includes(req.user.role) || !roles.includes(req.user.role)) {
       return next(new AppError('You do not have permission to access this resource.', 403, 'FORBIDDEN'));
     }
 
