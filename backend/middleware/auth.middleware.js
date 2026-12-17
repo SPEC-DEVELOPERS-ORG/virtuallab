@@ -1,3 +1,5 @@
+const { verifyAuthToken } = require('../utils/jwt');
+
 /**
  * Extracts a Bearer token from the Authorization header.
  * Returns null if the header is missing or does not use the Bearer scheme.
@@ -18,6 +20,20 @@ function extractBearerToken(req) {
   return parts[1];
 }
 
+/**
+ * Verifies the Bearer JWT on incoming requests and continues on success.
+ */
+function requireAuth(req, _res, next) {
+  try {
+    const token = extractBearerToken(req);
+    verifyAuthToken(token);
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+}
+
 module.exports = {
   extractBearerToken,
+  requireAuth,
 };
