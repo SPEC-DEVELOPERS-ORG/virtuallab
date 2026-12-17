@@ -162,10 +162,27 @@ async function loginUser(payload) {
   };
 }
 
+/**
+ * Retrieves the safe profile of the currently authenticated user.
+ * @param {string} userId
+ * @returns {Promise<{ user: object }>}
+ */
+async function getAuthenticatedUser(userId) {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new AppError('Authenticated user was not found.', 404, 'USER_NOT_FOUND');
+  }
+
+  return {
+    user: sanitizeUser(user),
+  };
+}
+
 module.exports = {
   validateRegisterInput,
   validateLoginInput,
   findUserForAuthentication,
   registerUser,
   loginUser,
+  getAuthenticatedUser,
 };

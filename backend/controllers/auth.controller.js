@@ -32,7 +32,24 @@ async function login(req, res, next) {
   }
 }
 
+/**
+ * GET /api/v1/auth/me
+ * Returns the authenticated user's safe profile.
+ */
+async function getMe(req, res, next) {
+  try {
+    const result = await authService.getAuthenticatedUser(req.user.id);
+    return res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 module.exports = {
   register,
   login,
+  getMe,
 };
