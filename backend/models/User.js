@@ -8,6 +8,13 @@ const userSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
     role: {
       type: String,
       enum: USER_ROLES,
