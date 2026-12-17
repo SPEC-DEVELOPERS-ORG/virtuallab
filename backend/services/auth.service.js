@@ -140,9 +140,29 @@ async function findUserForAuthentication(email) {
   return user;
 }
 
+/**
+ * Authenticates a user by verifying email and password.
+ * @param {object} payload
+ * @returns {Promise<{ user: object }>}
+ */
+async function loginUser(payload) {
+  const { email, password } = validateLoginInput(payload);
+  const user = await findUserForAuthentication(email);
+
+  const isPasswordValid = await comparePassword(password, user.passwordHash);
+  if (!isPasswordValid) {
+    throw new AppError('Invalid email or password.', 401, 'INVALID_CREDENTIALS');
+  }
+
+  return {
+    user: sanitizeUser(user),
+  };
+}
+
 module.exports = {
   validateRegisterInput,
   validateLoginInput,
   findUserForAuthentication,
   registerUser,
+  loginUser,
 };
