@@ -72,20 +72,32 @@ function validateRegisterInput(payload) {
 async function registerUser(payload) {
   const { fullName, email, password, role, gradeLevel, school } = validateRegisterInput(payload);
 
+  const existingUser = await User.findOne({ email });
+  if (existingUser) {
+    throw new AppError('An account with this email already exists.', 409, 'EMAIL_ALREADY_EXISTS');
+  }
+
   const passwordHash = await hashPassword(password);
 
-  const user = await User.create({
-    fullName,
-    email,
-    passwordHash,
-    role,
-    gradeLevel,
-    school,
-  });
+  try {
+    const user = await User.create({
+      fullName,
+      email,
+      passwordHash,
+      role,
+      gradeLevel,
+      school,
+    });
 
-  return {
-    user: sanitizeUser(user),
-  };
+    return {
+      user: sanitizeUser(user),
+    };
+  } catch (error) {
+    if (error && error.code === 11000) {
+      throw new AppError('An account with this email already exists.', 409, 'EMAIL_ALREADY_EXISTS');
+    }
+    throw error;
+  }
 }
 
 module.exports = {
