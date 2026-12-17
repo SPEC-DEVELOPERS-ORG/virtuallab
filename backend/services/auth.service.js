@@ -127,8 +127,22 @@ function validateLoginInput(payload) {
   return { email, password };
 }
 
+/**
+ * Looks up a user by normalized email including passwordHash for authentication.
+ * @param {string} email
+ * @returns {Promise<object>}
+ */
+async function findUserForAuthentication(email) {
+  const user = await User.findOne({ email }).select('+passwordHash');
+  if (!user) {
+    throw new AppError('Invalid email or password.', 401, 'INVALID_CREDENTIALS');
+  }
+  return user;
+}
+
 module.exports = {
   validateRegisterInput,
   validateLoginInput,
+  findUserForAuthentication,
   registerUser,
 };
