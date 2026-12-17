@@ -34,8 +34,35 @@ async function comparePassword(plainTextPassword, passwordHash) {
   return bcrypt.compare(plainTextPassword, passwordHash);
 }
 
+/**
+ * Strips sensitive fields (passwordHash, __v) from a user document or plain object.
+ * @param {object | null | undefined} user
+ * @returns {object | null}
+ */
+function sanitizeUser(user) {
+  if (!user) {
+    return null;
+  }
+
+  const plain = typeof user.toObject === 'function' ? user.toObject() : { ...user };
+  delete plain.passwordHash;
+  delete plain.__v;
+
+  return {
+    id: plain._id ? String(plain._id) : plain.id,
+    fullName: plain.fullName,
+    email: plain.email,
+    role: plain.role,
+    gradeLevel: plain.gradeLevel ?? null,
+    school: plain.school ?? null,
+    createdAt: plain.createdAt,
+    updatedAt: plain.updatedAt,
+  };
+}
+
 module.exports = {
   SALT_ROUNDS,
   hashPassword,
   comparePassword,
+  sanitizeUser,
 };
