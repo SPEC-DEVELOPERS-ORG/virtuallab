@@ -89,7 +89,10 @@ async function registerUser(payload) {
       school,
     });
 
+    const token = signAuthToken(user);
+
     return {
+      token,
       user: sanitizeUser(user),
     };
   } catch (error) {
