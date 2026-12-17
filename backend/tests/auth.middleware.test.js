@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const request = require('supertest');
 const jwt = require('jsonwebtoken');
-const { extractBearerToken, requireAuth } = require('../middleware/auth.middleware');
+const { extractBearerToken, requireAuth, requireRole } = require('../middleware/auth.middleware');
 const { signAuthToken } = require('../utils/jwt');
 const errorHandler = require('../middleware/error-handler');
 
@@ -90,5 +90,61 @@ describe('requireAuth middleware', () => {
       role: 'student',
       email: 'student@example.com',
     });
+  });
+});
+
+describe('requireRole middleware', () => {
+  function buildRoleTestApp() {
+    const app = express();
+    app.get('/student-only', requireAuth, requireRole('student'), (req, res) => {
+      res.status(200).json({ success: true, data: { role: req.user.role } });
+    });
+    app.get('/teacher-only', requireAuth, requireRole('teacher'), (req, res) => {
+      res.status(200).json({ success: true, data: { role: req.user.role } });
+    });
+    app.get('/both-roles', requireAuth, requireRole('student', 'teacher'), (req, res) => {
+      res.status(200).json({ success: true, data: { role: req.user.role } });
+    });
+    app.use(errorHandler);
+    return app;
+  }
+
+  it('allows authenticated users with a permitted role', async () => {
+    const app = buildRoleTestApp();
+    const studentToken = signAuthToken({ id: 's1', role: 'student', email: 's@example.com' });
+    const teacherToken = signAuthToken({ id: 't1', role: 'teacher', email: 't@example.com' });
+
+    const studentRes = await request(app)
+      .get('/student-only')
+      .set('Authorization', `Bearer ${studentToken}`);
+    assert.equal(studentRes.status, 200);
+
+    const teacherRes = await request(app)
+      .get('/teacher-only')
+      .set('Authorization', `Bearer ${teacherToken}`);
+    assert.equal(teacherRes.status, 200);
+
+    const bothRes = await request(app)
+      .get('/both-roles')
+      .set('Authorization', `Bearer ${studentToken}`);
+    assert.equal(bothRes.status, 200);
+  });
+
+  it('rejects authenticated users with an unauthorized role with 403 FORBIDDEN', async () => {
+    const app = buildRoleTestApp();
+    const studentToken = signAuthToken({ id: 's1', role: 'student', email: 's@example.com' });
+
+    const response = await request(app)
+      .get('/teacher-only')
+      .set('Authorization', `Bearer ${studentToken}`);
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+
+  it('throws at configuration time if unsupported roles are passed', () => {
+    assert.throws(() => requireRole('admin'), /only accepts valid user roles/);
+    assert.throws(() => requireRole(), /only accepts valid user roles/);
   });
 });
