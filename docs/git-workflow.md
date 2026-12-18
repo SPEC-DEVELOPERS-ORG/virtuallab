@@ -2,14 +2,14 @@
 
 **Project:** VIrtualLab (Version 1 MVP)  
 **Repository:** `https://github.com/SPEC-DEVELOPERS-ORG/virtuallab`  
-**Version:** 1.1  
-**Last updated:** 2026-12-16
+**Version:** 1.2  
+**Last updated:** 2026-12-17
 
 ---
 
 ## 1. Purpose
 
-This document defines how the 5-developer **VIrtualLab** team (`Elias Merga`, `Tekleyesus Getachew`, `Bekam Tilahun`, `Yishilgeta Shanbel`, `Tamirat Megersa`) uses Git and GitHub to collaborate safely, prevent merge conflicts, and keep the MVP buildable at all times.
+This document defines how the 6-developer **VIrtualLab** team (`Elias Merga`, `Tekleyesus Getachew`, `Bekam Tilahun`, `Bontu Ayele`, `Yishilgeta Shanbel`, `Tamirat Megersa`) uses Git and GitHub to collaborate safely, prevent merge conflicts, and keep the MVP buildable at all times.
 
 ---
 
@@ -32,6 +32,7 @@ main                        # Stable branch (protected)
     ├── elias/task_name
     ├── tekleyesus/task_name
     ├── bekam/task_name
+    ├── bontu/task_name
     ├── yishilgeta/task_name
     └── tamirat/task_name
 ```
@@ -52,7 +53,8 @@ Use `yourname/task`: your name, a slash, then the task. This applies to features
 |---|---|---|
 | Elias Merga | Backend (Lead) | `elias/jwt_auth`, `elias/seed_experiments` |
 | Tekleyesus Getachew | Backend | `tekleyesus/progress_api`, `tekleyesus/cors_origin` |
-| Bekam Tilahun | Frontend | `bekam/app_shell`, `bekam/short_circuit_modal` |
+| Bekam Tilahun | Frontend | `bekam/app_shell`, `bekam/post_lab_quiz` |
+| Bontu Ayele | Frontend | `bontu/teacher_dashboard`, `bontu/teacher_reports` |
 | Yishilgeta Shanbel | Frontend | `yishilgeta/ohms_law_canvas` |
 | Tamirat Megersa | Frontend | `tamirat/state_machine` |
 
@@ -153,7 +155,8 @@ These peer reviews come in addition to mentor approval (Section 9).
 |---|---|---|
 | **Elias Merga** (Backend Dev 1 / Lead) | Tekleyesus Getachew | Bekam Tilahun (for Auth API contracts) |
 | **Tekleyesus Getachew** (Backend Dev 2) | Elias Merga | Tamirat Megersa (for Step JSON & Progress APIs) |
-| **Bekam Tilahun** (Frontend Dev 1) | Tamirat Megersa | Elias Merga (for Auth & Reports integration) |
+| **Bekam Tilahun** (Frontend Dev 1) | Tamirat Megersa | Elias Merga (for Auth & student flow integration) |
+| **Bontu Ayele** (Frontend Dev 4) | Bekam Tilahun | Tekleyesus Getachew (for Teacher Reports API integration) |
 | **Yishilgeta Shanbel** (Frontend Dev 2) | Tamirat Megersa | Bekam Tilahun |
 | **Tamirat Megersa** (Frontend Dev 3) | Yishilgeta Shanbel | Tekleyesus Getachew (for Progress sync) |
 
@@ -176,7 +179,7 @@ Refers to Task ID in `team_assignments.md` (e.g., FE2-2).
 
 ## 7. Environment Variable (`.env`) & Conflict Prevention
 
-To prevent merge conflicts and secret leaks across the 5-person team:
+To prevent merge conflicts and secret leaks across the 6-person team:
 
 1. **Never commit `.env` files.** Both `frontend/.env`, `dashboard/.env`, and `backend/.env` are listed in `.gitignore`.
 2. **Maintain `.env.example` templates:** Only commit placeholder keys (`backend/.env.example`, `frontend/.env.example`, and `dashboard/.env.example`).
