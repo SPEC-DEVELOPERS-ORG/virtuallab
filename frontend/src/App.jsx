@@ -5,6 +5,7 @@ import DashboardPage from "./pages/DashboardPage.jsx";
 import ExperimentsPage from "./pages/ExperimentsPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
+import ExperimentWorkspace from "./features/stateMachine/ExperimentWorkspace.jsx";
 
 function NotFoundPage() {
   return (
@@ -30,6 +31,14 @@ export default function App() {
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/experiments" element={<ExperimentsPage />} />
+            <Route
+              path="/experiments/:experimentId/workspace"
+              element={<ExperimentWorkspace />}
+            />
+            <Route
+              path="/step-tracker-preview"
+              element={<Navigate to="/experiments/ohms-law/workspace" replace />}
+            />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
