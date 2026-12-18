@@ -2,7 +2,7 @@
 
 **Project:** VIrtualLab (Physics Virtual Laboratory — Version 1 MVP)  
 **Project type:** Web Application (MERN Stack + 2D Interactive Canvas)  
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Planning  
 **Target milestone or release:** Version 1 MVP — 3-Week Sprint (Start: [TBD] – Target: [TBD])
 
@@ -65,7 +65,8 @@ Ethiopian high school students frequently lack access to physical science labora
 Every task has one accountable owner from the **VIrtualLab** engineering team:
 - **Elias Merga** — Technical Lead / Document Owner & Backend Dev 1 (Auth, Core API & Architecture)
 - **Tekleyesus Getachew** — Backend Dev 2 (Experiment Engine, Rules JSON & Progress Tracking)
-- **Bekam Tilahun** — Frontend Dev 1 (App Shell, Routing, Auth UI, Dashboard & Teacher Reports UI)
+- **Bekam Tilahun** — Frontend Dev 1 (App Shell, Routing, Auth UI, Student Dashboard/Catalog, Post-Lab Summary & Conceptual Quiz UI)
+- **Bontu Ayele** — Frontend Dev 4 (Teacher Dashboard & Reports UI)
 - **Yishilgeta Shanbel** — Frontend Dev 2 (2D Interactive Lab Canvas & Physics Simulation Engine)
 - **Tamirat Megersa** — Frontend Dev 3 (Step-by-Step Guided State Machine, Validation & Feedback Modals)
 
@@ -159,7 +160,8 @@ Teacher logs in → Views Student Lab Progress, Scores, Time Spent & Mistakes Re
 
 ### Product and UX tasks
 
-- [ ] **P0** Define mobile-first responsive wireframes for Auth, Student Catalog, Split-Screen Lab Workspace (Canvas + Step Sidebar), Post-Lab Summary, and Teacher Reports Dashboard. *(Owner: Bekam Tilahun)*
+- [ ] **P0** Define mobile-first responsive wireframes for Auth, Student Catalog, Split-Screen Lab Workspace (Canvas + Step Sidebar), and Post-Lab Summary/Quiz. *(Owner: Bekam Tilahun)*
+- [ ] **P0** Define the Teacher Dashboard & Reports wireframe, including student/experiment filters, progress summaries, and responsive report table/cards. *(Owner: Bontu Ayele; shared app-shell coordination: Bekam Tilahun)*
 - [ ] **P0** Define visual warning states (short-circuit spark/alert banner, out-of-bounds spring stretch warning) and Demo/Hint overlay cues. *(Owner: Tamirat Megersa & Yishilgeta Shanbel)*
 - [ ] **P1** Define loading skeletons, network-retry banners (for intermittent mobile data), and empty states. *(Owner: Bekam Tilahun)*
 
@@ -170,7 +172,7 @@ Teacher logs in → Views Student Lab Progress, Scores, Time Spent & Mistakes Re
 - [x] **P0** Select Modular Monolith Client-Server architecture (React SPA + Express REST API + MongoDB Atlas). *(Owner: Elias Merga)*
 - [x] **P0** Finalize technology choices (`React-Konva`, `Tailwind CSS`, `Node.js/Express`, `MongoDB Atlas/Mongoose`, `JWT`). *(Owner: Elias Merga)*
 - [ ] **P0** Finalize Mongoose schemas (`User`, `Experiment`, `StudentProgress`) and step-validation JSON contract. *(Owner: Elias Merga & Tekleyesus Getachew)*
-- [ ] **P0** Review and approve `system_design_architecture.md` across all 5 team members before Week 2 coding begins. *(Owner: All)*
+- [ ] **P0** Review and approve `system_design_architecture.md` across all 6 team members before Week 2 coding begins. *(Owner: All)*
 
 ---
 
@@ -217,7 +219,7 @@ Teacher logs in → Views Student Lab Progress, Scores, Time Spent & Mistakes Re
 - [ ] **P0** Build Login, Registration (with Student/Teacher role selector), and Student Profile views. *(Owner: Bekam Tilahun)*
 - [ ] **P0** Build Student Dashboard & Experiment Catalog (showing completion badges, best scores, and resume button). *(Owner: Bekam Tilahun)*
 - [ ] **P0** Build Post-Lab Summary & Conceptual Quiz view (displays lab score, time spent, mistakes breakdown, and submits quiz). *(Owner: Bekam Tilahun)*
-- [ ] **P0** Build Teacher Progress & Lab Reports Dashboard (filterable table of students, experiment completion status, scores, time spent, and common mistakes). *(Owner: Bekam Tilahun)*
+- [ ] **P0** Build Teacher Progress & Lab Reports Dashboard (teacher-only view with student/experiment filters, completion status, scores, time spent, and mistakes). *(Owner: Bontu Ayele; API integration: Tekleyesus Getachew; shared shell coordination: Bekam Tilahun)*
 - [ ] **P0** Build `React-Konva` Lab Workspace Stage with responsive scaling, touch + mouse support, and component palette for all 3 experiments. *(Owner: Yishilgeta Shanbel)*
 - [ ] **P0** Build Step-Tracker Sidebar, Demo/Hint visual guide overlay, and Safe Error Warning Modal/Toast system. *(Owner: Tamirat Megersa)*
 
@@ -228,7 +230,7 @@ Teacher logs in → Views Student Lab Progress, Scores, Time Spent & Mistakes Re
 - [ ] **P0** Unit test physics calculation helpers (Ohm's Law, Pendulum period, Hooke's Law extension) and step-rule validators. *(Owner: Yishilgeta Shanbel & Tamirat Megersa)*
 - [ ] **P0** API integration tests for Auth, RBAC, Experiment retrieval, Progress saving/resuming, and Teacher Reports. *(Owner: Elias Merga & Tekleyesus Getachew)*
 - [ ] **P0** End-to-end integration of React-Konva canvas + Step State Machine + Express/MongoDB Atlas APIs. *(Owner: All)*
-- [ ] **P0** Low-bandwidth & mobile viewport testing (Chrome DevTools Slow 3G throttling & 360px–1440px viewports). *(Owner: Bekam Tilahun & Tamirat Megersa)*
+- [ ] **P0** Low-bandwidth & mobile viewport testing (Chrome DevTools Slow 3G throttling & 360px–1440px viewports). *(Owner: Bekam Tilahun, Bontu Ayele & Tamirat Megersa)*
 
 ---
 
