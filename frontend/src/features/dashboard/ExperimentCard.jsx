@@ -49,7 +49,7 @@ export default function ExperimentCard({ experiment }) {
           <span style={{ width: `${experiment.progress}%` }} />
         </div>
         <Link
-          to="/experiments"
+          to={`/experiments/${experiment.id}/workspace`}
           className={`button button-${experiment.status === "completed" ? "secondary" : "primary"} card-action`}
         >
           {action}
