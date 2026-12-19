@@ -1,8 +1,8 @@
 # VIrtualLab — Team Assignments & Delivery Plan
 
 **Project:** VIrtualLab (Version 1 MVP)  
-**Version:** 1.0  
-**Team size:** 5 Developers  
+**Version:** 1.1  
+**Team size:** 6 Developers  
 **Project timeline:** 3-Week MVP Sprint (Start: [TBD] – Target: [TBD])  
 **Delivery milestones:** Week 1 Foundation & Contracts → Week 2 Core Engine & Labs → Week 3 Integration, Reports, QA & Release
 
@@ -10,7 +10,7 @@
 
 ## 1. Purpose
 
-This document distributes the work defined in `task.md` across the 5-person **VIrtualLab** engineering team. It establishes accountable owners, dependencies, and a 3-week sprint schedule.
+This document distributes the work defined in `task.md` across the 6-person **VIrtualLab** engineering team. It establishes accountable owners, dependencies, and a 3-week sprint schedule.
 
 Companion documents:
 - `task.md` — master task checklist and MVP scope.
@@ -25,7 +25,8 @@ Companion documents:
 |---|---|---|---|
 | **Elias Merga** | Technical Lead / Document Owner & Backend Dev 1 | System architecture, repo setup, Express core server, MongoDB Atlas connection, JWT Auth & RBAC APIs | PR reviews, deployment configuration, API documentation |
 | **Tekleyesus Getachew** | Backend Dev 2 | Experiment & StudentProgress Mongoose schemas, step-rule JSON design, seed scripts (3 labs), Progress & Teacher Report APIs | Backend API testing, quiz scoring logic |
-| **Bekam Tilahun** | Frontend Dev 1 | React + Vite + Tailwind app shell, routing, Auth UI, Student Dashboard/Catalog, Post-Lab Summary/Quiz UI, Teacher Progress/Reports UI | Mobile responsiveness & low-bandwidth bundle optimization |
+| **Bekam Tilahun** | Frontend Dev 1 | React + Vite + Tailwind app shell, routing, Auth UI, Student Dashboard/Catalog, Post-Lab Summary/Quiz UI | Mobile responsiveness & low-bandwidth bundle optimization |
+| **Bontu Ayele** | Frontend Dev 4 | Teacher Dashboard & Reports UI, student progress overview, report filtering, scores/time/mistake summaries, and integration with the Teacher Reports API | Teacher-facing UX, report-table responsiveness, and report UI testing |
 | **Yishilgeta Shanbel** | Frontend Dev 2 | `React-Konva` 2D interactive canvas, touch/mouse draggables, virtual tools (multimeter, ruler, stopwatch), and real-time physics math for all 3 labs | Canvas performance optimization & physics unit tests |
 | **Tamirat Megersa** | Frontend Dev 3 | Step-by-Step Guided State Machine, step-tracker sidebar, rule validation engine, fallback Demo/Hint mode, and safe visual error/warning modals | State machine unit tests & offline progress queue |
 
@@ -98,9 +99,9 @@ Companion documents:
 
 ---
 
-### 4.3 Bekam Tilahun — Frontend Dev 1 (App Shell, Dashboard, Quiz & Teacher Reports UI)
+### 4.3 Bekam Tilahun — Frontend Dev 1 (App Shell, Student Dashboard & Quiz UI)
 
-**Primary responsibility:** React app foundation, mobile-first layout, authentication screens, Student Experiment Catalog, Post-Lab Summary/Quiz UI, and Teacher Progress/Reports Dashboard.
+**Primary responsibility:** React app foundation, mobile-first layout, authentication screens, Student Experiment Catalog, and Post-Lab Summary/Conceptual Quiz UI.
 
 #### Task FE1-1 — React App Shell, Routing & Auth UI
 - **Priority:** P0 | **Sprint:** Week 1 | **Depends on:** BE1-2 (contract) | **Collaborates with:** Elias Merga
@@ -115,16 +116,32 @@ Companion documents:
 - **Acceptance criteria:**
   - Accurately reflects student progress fetched from `GET /api/v1/progress/me`.
 
-#### Task FE1-3 — Post-Lab Summary, Conceptual Quiz & Teacher Reports UI
-- **Priority:** P0 | **Sprint:** Week 3 | **Depends on:** FE1-2, BE2-3 | **Collaborates with:** Tamirat Megersa, Tekleyesus Getachew
-- **Objective:** Build the Post-Lab Summary & Quiz view for students upon completing all lab steps, and build the Teacher Progress & Reports Dashboard table/cards.
+#### Task FE1-3 — Post-Lab Summary & Conceptual Quiz UI
+- **Priority:** P0 | **Sprint:** Week 3 | **Depends on:** FE1-2, BE2-2 | **Collaborates with:** Tamirat Megersa, Tekleyesus Getachew
+- **Objective:** Build the Post-Lab Summary & Conceptual Quiz view for students after completing all lab steps.
 - **Acceptance criteria:**
-  - Students can submit quiz answers and view final lab score, time spent, and mistake summary.
-  - Teachers can inspect all students' experiment progress, scores, and mistakes.
+  - Students can submit quiz answers and view the server-calculated final lab/quiz score, time spent, and mistake summary.
+  - Quiz submission and result display use the agreed Progress API response contract.
 
 ---
 
-### 4.4 Yishilgeta Shanbel — Frontend Dev 2 (2D Interactive Lab Canvas & Physics Simulation)
+### 4.4 Bontu Ayele — Frontend Dev 4 (Teacher Dashboard & Reports)
+
+**Primary responsibility:** Teacher-facing dashboard and reporting experience using the existing teacher-restricted Reports API.
+
+#### Task FE4-1 — Teacher Progress & Reports Dashboard UI
+- **Priority:** P0 | **Sprint:** Week 3 | **Depends on:** FE1-1, BE2-3 | **Collaborates with:** Tekleyesus Getachew, Bekam Tilahun
+- **Objective:** Build the teacher-only dashboard that consumes `GET /api/v1/reports/students` and presents student names, grade levels, per-experiment completion status, scores, time spent, and mistakes. Include useful loading, empty, error, and unauthorized states, plus filtering/sorting by student and experiment where supported by the API contract.
+- **Acceptance criteria:**
+  - Only authenticated teachers can access the dashboard through the existing role-protected route.
+  - Report rows/cards display the fields returned by the agreed API contract without fabricating missing values.
+  - Teacher can filter/sort by student and experiment using supported query parameters or client-side filtering of the returned dataset.
+  - The dashboard is usable on desktop and mobile viewports and handles loading, empty, API-error, and `403` states.
+  - API integration is verified with Tekleyesus; visual integration is coordinated with Bekam to reuse the shared app shell and design conventions.
+
+---
+
+### 4.5 Yishilgeta Shanbel — Frontend Dev 2 (2D Interactive Lab Canvas & Physics Simulation)
 
 **Primary responsibility:** `React-Konva` interactive workspace, draggable components, virtual measurement instruments, and real-time physics equations for all 3 MVP experiments.
 
@@ -148,7 +165,7 @@ Companion documents:
 
 ---
 
-### 4.5 Tamirat Megersa — Frontend Dev 3 (Step-by-Step Guided State Machine)
+### 4.6 Tamirat Megersa — Frontend Dev 3 (Step-by-Step Guided State Machine)
 
 **Primary responsibility:** Step-tracker sidebar, state validation engine, progressive step unlocking, fallback Demo/Hint mode, and safe visual warning feedback modals.
 
@@ -176,11 +193,11 @@ Companion documents:
 ## 5. Shared Team Tasks
 
 ### Shared Task 1 — Schema & Step-Validation Contract Freeze
-- **Participants:** All 5 developers | **Coordinator:** Elias Merga | **When:** End of Week 1
+- **Participants:** All 6 developers | **Coordinator:** Elias Merga | **When:** End of Week 1
 - **Verification:** `Experiment.steps[]` JSON and `WorkspaceState` interface are documented and agreed before parallel Week 2 coding.
 
 ### Shared Task 2 — End-to-End Integration & Low-Bandwidth QA
-- **Participants:** All 5 developers | **Coordinator:** Elias Merga & Bekam Tilahun | **When:** Week 3
+- **Participants:** All 6 developers | **Coordinators:** Elias Merga, Bekam Tilahun & Bontu Ayele | **When:** Week 3
 - **Verification:** Complete student flow (Register -> All 3 Labs -> Quiz) and Teacher Report flow pass on Slow 3G throttling and mobile viewports.
 
 ---
@@ -193,11 +210,11 @@ Repo & Express/React Skeletons (Elias, Bekam)
 Auth APIs & Mongoose Schemas + Step JSON Contract (Elias, Tekleyesus)
         ↓
 ┌───────────────────────┬──────────────────────────┬─────────────────────────┐
-│ Catalog & Reports UI  │ 2D Canvas & Physics Math │ Guided State Machine    │
-│ (Bekam)               │ (Yishilgeta)             │ (Tamirat)               │
+│ Student App & Quiz UI │ Teacher Reports UI │ 2D Canvas & Physics Math │ Guided State Machine │
+│ (Bekam)               │ (Bontu)             │ (Yishilgeta)             │ (Tamirat)             │
 └───────────────────────┴──────────────────────────┴─────────────────────────┘
         ↓
-Full-Stack Progress Sync & Teacher Reports Integration (All)
+Full-Stack Progress Sync & Teacher Reports Integration (Bekam, Bontu, Tekleyesus, Tamirat)
         ↓
 Slow-3G / Mobile QA & Production Deployment (All)
 ```

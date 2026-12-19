@@ -10,16 +10,17 @@
 |---|---|
 | Project name | VIrtualLab |
 | Document owner | Elias Merga (Technical Lead / Backend Dev 1) |
-| Contributors | Elias Merga, Tekleyesus Getachew, Bekam Tilahun, Yishilgeta Shanbel, Tamirat Megersa |
-| Version | 1.0 |
+| Contributors | Elias Merga, Tekleyesus Getachew, Bekam Tilahun, Bontu Ayele, Yishilgeta Shanbel, Tamirat Megersa |
+| Version | 1.1 |
 | Status | Draft (For Team Review) |
-| Last updated | 2026-12-11 |
+| Last updated | 2026-12-17 |
 
 ### 1.1 Revision History
 
 | Version | Date | Author | Changes |
 |---|---|---|---|
 | 1.0 | 2026-12-01 | Elias Merga | Initial V1 MVP System Design & Architecture |
+| 1.1 | 2026-12-17 | Elias Merga | Added Bontu Ayele as Frontend Dev 4 and separated Teacher Reports UI ownership from Bekam Tilahun. |
 
 ---
 
@@ -90,7 +91,7 @@
 **Selected style:** Client-Server Modular Monolith (React SPA + Node/Express REST API + MongoDB Atlas).
 
 **Reason for selection:**
-- Keeps deployment simple and cost-effective for a 5-developer team over a 3-week MVP timeline.
+- Keeps deployment simple and cost-effective for a 6-developer team over a 3-week MVP timeline.
 - Executes real-time 2D physics math and canvas rendering locally on the client (`React-Konva`), eliminating network latency during drag-and-drop interactions—critical for low-bandwidth Ethiopian mobile networks.
 - Uses lightweight JSON REST calls only at state transitions (step completion, mistake event, save/resume, quiz submission).
 
@@ -159,7 +160,8 @@ flowchart TD
 |---|---|---|---|---|
 | Auth & User Service (BE) | Registration, login, JWT issuance, RBAC enforcement | Credentials, JWT header | Signed JWT, User profile | Elias Merga |
 | Experiment & Progress Service (BE) | Serves experiment rules, saves/resumes step progress, aggregates teacher reports | `experimentId`, step payload, quiz answers | Experiment JSON, `StudentProgress`, Teacher report list | Tekleyesus Getachew |
-| App Shell, Catalog & Reports UI (FE) | Routing, Auth views, Student Catalog, Post-Lab Quiz, Teacher Reports view | User interactions, REST JSON | Rendered pages, API mutations | Bekam Tilahun |
+| App Shell, Student Catalog & Quiz UI (FE) | Routing, Auth views, Student Catalog, Post-Lab Summary and Conceptual Quiz | User interactions, REST JSON | Rendered student pages, quiz submissions | Bekam Tilahun |
+| Teacher Dashboard & Reports UI (FE) | Teacher-only dashboard, student progress summaries, experiment completion, scores, time/mistake reporting, filtering and sorting | Teacher interactions, Teacher Reports API JSON | Rendered reports, filters and summaries | Bontu Ayele |
 | 2D Lab Canvas & Physics Engine (FE) | Renders 2D apparatus in `React-Konva`, handles drag/drop, computes physics values | Apparatus config, pointer/touch events | Live physics telemetry & workspace state snapshot | Yishilgeta Shanbel |
 | Guided State Machine (FE) | Compares canvas state snapshot against step rules, unlocks steps, triggers hints & warnings | Canvas snapshot, `Experiment.steps[]` | Step pass/fail, warning alerts, hint overlays, progress sync triggers | Tamirat Megersa |
 
@@ -336,8 +338,8 @@ erDiagram
 
 | Environment | Purpose | Data | Access |
 |---|---|---|---|
-| Local | Individual feature development | Local MongoDB or personal Atlas dev DB | All 5 developers |
-| Staging / Preview | PR integration and end-to-end testing | Shared MongoDB Atlas Staging cluster | All 5 developers |
+| Local | Individual feature development | Local MongoDB or personal Atlas dev DB | All 6 developers |
+| Staging / Preview | PR integration and end-to-end testing | Shared MongoDB Atlas Staging cluster | All 6 developers |
 | Production | Live V1 MVP release | MongoDB Atlas Production cluster | Technical Lead (Elias Merga) |
 
 ### 11.2 Configuration and Secrets
@@ -354,7 +356,7 @@ Secrets are managed via `.env` locally and hosting provider secret dashboards in
 |---|---|---|
 | Unit tests | Physics math utilities ($V=IR$, pendulum period, Hooke's law) and step rule evaluators | Yishilgeta Shanbel, Tamirat Megersa |
 | API & Integration tests | Auth flow, RBAC restrictions, progress persistence, teacher report aggregation | Elias Merga, Tekleyesus Getachew |
-| UI & Low-Bandwidth E2E tests | Mobile responsiveness (`360px`), Slow 3G load speed, full student lab completion & teacher report view | Bekam Tilahun, All |
+| UI & Low-Bandwidth E2E tests | Mobile responsiveness (`360px`), Slow 3G load speed, full student lab completion & teacher report view | Bekam Tilahun, Bontu Ayele, Tamirat Megersa, All |
 
 ---
 
@@ -365,7 +367,7 @@ Secrets are managed via `.env` locally and hosting provider secret dashboards in
 | Risk | Likelihood | Impact | Mitigation | Owner |
 |---|---|---|---|---|
 | Canvas physics state and Step State Machine desynchronize | Medium | High | Define a strict immutable `WorkspaceState` interface in Week 1 before parallel coding begins. | Yishilgeta Shanbel & Tamirat Megersa |
-| Slow initial load on Ethiopian 3G mobile data | Medium | High | Enable Express `gzip` compression, lazy-load each experiment canvas with `React.lazy`, and avoid heavy images/fonts. | Bekam Tilahun & Elias Merga |
+| Slow initial load on Ethiopian 3G mobile data | Medium | High | Enable Express `gzip` compression, lazy-load each experiment canvas with `React.lazy`, and avoid heavy images/fonts. | Bekam Tilahun, Bontu Ayele & Elias Merga |
 | Touch drag-and-drop precision issues on small smartphone screens | Medium | Medium | Implement generous magnetic snap radii on `React-Konva` terminals/hooks and zoom/pan controls. | Yishilgeta Shanbel |
 
 ### 13.2 Open Questions

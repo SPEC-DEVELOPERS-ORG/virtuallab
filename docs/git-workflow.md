@@ -2,45 +2,61 @@
 
 **Project:** VIrtualLab (Version 1 MVP)  
 **Repository:** `https://github.com/SPEC-DEVELOPERS-ORG/virtuallab`  
-**Version:** 1.0  
-**Last updated:** 2026-12-01
+**Version:** 1.2  
+**Last updated:** 2026-12-17
 
 ---
 
 ## 1. Purpose
 
-This document defines how the 5-developer **VIrtualLab** team (`Elias Merga`, `Tekleyesus Getachew`, `Bekam Tilahun`, `Yishilgeta Shanbel`, `Tamirat Megersa`) uses Git and GitHub to collaborate safely, prevent merge conflicts, and keep the MVP buildable at all times.
+This document defines how the 6-developer **VIrtualLab** team (`Elias Merga`, `Tekleyesus Getachew`, `Bekam Tilahun`, `Bontu Ayele`, `Yishilgeta Shanbel`, `Tamirat Megersa`) uses Git and GitHub to collaborate safely, prevent merge conflicts, and keep the MVP buildable at all times.
 
 ---
 
-## 2. Branch Structure
+## 2. Repository Layout and Branch Structure
+
+The repository is a monorepo with three apps that share **one backend**:
 
 ```text
-main                        # Production-ready, stable release branch (protected)
-└── staging                 # Active sprint integration branch (protected)
-    ├── feature/be-...      # Backend features (Elias, Tekleyesus)
-    ├── feature/fe-...      # Frontend features (Bekam, Yishilgeta, Tamirat)
-    ├── fix/...             # Bug fixes
-    └── docs/...            # Documentation updates
+virtuallab/
+├── backend/     # database, auth, APIs, core business logic
+├── dashboard/   # admin app, with its own .env
+└── frontend/    # user app, with role-based access control
+```
+
+`dashboard/` and `frontend/` both call the same backend through the API URL in their own `.env`. Never build a second backend.
+
+```text
+main                        # Stable branch (protected)
+└── staging                 # Default integration branch (protected)
+    ├── elias/task_name
+    ├── tekleyesus/task_name
+    ├── bekam/task_name
+    ├── bontu/task_name
+    ├── yishilgeta/task_name
+    └── tamirat/task_name
 ```
 
 ### Branch Rules
-- **`main`**: Only receives merges from `staging` (or verified `fix/...` hotfixes) at sprint milestones. Never push directly to `main`.
-- **`staging`**: Default base branch for all feature Pull Requests during the 3-week MVP sprint. Must remain buildable (`npm run build` passes).
-- **Feature branches**: Created off the latest `staging` for each task.
+- **`main`**: Mentors update it from `staging`. Nobody pushes to it directly.
+- **`staging`**: Every change arrives through a Pull Request. Must remain buildable (`npm run build` passes).
+- **Personal branches**: One per task, created off the latest `staging`.
+- Force pushing is turned off on `main` and `staging`.
 
 ---
 
 ## 3. Branch Naming Convention
 
-Use lowercase kebab-case with clear backend (`be`) or frontend (`fe`) prefixes:
+Use `yourname/task`: your name, a slash, then the task. This applies to features, fixes, and docs alike. There are no `feature/be-`, `feature/fe-`, `fix/`, or `docs/` branch prefixes; the commit type says what kind of change it is.
 
-| Prefix | Owner / Area | Examples |
+| Developer | Area | Examples |
 |---|---|---|
-| `feature/be-` | Backend (`Elias`, `Tekleyesus`) | `feature/be-jwt-auth`, `feature/be-progress-api`, `feature/be-seed-experiments` |
-| `feature/fe-` | Frontend (`Bekam`, `Yishilgeta`, `Tamirat`) | `feature/fe-app-shell`, `feature/fe-ohms-law-canvas`, `feature/fe-state-machine` |
-| `fix/` | Any developer | `fix/fe-short-circuit-modal`, `fix/be-cors-origin` |
-| `docs/` | Any developer | `docs/update-api-contracts` |
+| Elias Merga | Backend (Lead) | `elias/jwt_auth`, `elias/seed_experiments` |
+| Tekleyesus Getachew | Backend | `tekleyesus/progress_api`, `tekleyesus/cors_origin` |
+| Bekam Tilahun | Frontend | `bekam/app_shell`, `bekam/post_lab_quiz` |
+| Bontu Ayele | Frontend | `bontu/teacher_dashboard`, `bontu/teacher_reports` |
+| Yishilgeta Shanbel | Frontend | `yishilgeta/ohms_law_canvas` |
+| Tamirat Megersa | Frontend | `tamirat/state_machine` |
 
 ---
 
@@ -63,36 +79,84 @@ Allowed types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`.
 
 ## 5. Daily Workflow & Keeping Branches Updated
 
-Start each task from the latest `staging`:
+The examples use `elias/jwt_auth`; swap in your own name and task.
 
+**Start a task**
 ```bash
-git switch staging
+git checkout staging
 git pull origin staging
-git switch -c feature/fe-your-feature
+git checkout -b elias/jwt_auth
 ```
 
-Before opening a Pull Request, sync your branch with `staging` to resolve any conflicts locally:
-
+**Set up the app you are working in** (`backend/`, `frontend/`, or `dashboard/`)
 ```bash
+cd backend
+cp .env.example .env   # fill in real values
+npm install
+npm run dev
+```
+
+**Commit and push** (from the repository root)
+```bash
+cd ..
+git add .
+git status             # check that no .env or node_modules is staged
+git commit -m "feat(auth): implement JWT login"
+git push -u origin elias/jwt_auth
+```
+
+**Update from `staging`** at least once a day, and always before opening or updating a PR
+```bash
+git checkout elias/jwt_auth
 git fetch origin
 git merge origin/staging
+git push
+```
+
+**If there is a conflict**
+```bash
+git status             # lists conflicted files
+# edit each file and remove the <<<<<<<, =======, >>>>>>> markers
+git add <file>
+git commit
+git push
+# or cancel the merge and start over:
+git merge --abort
+```
+If you are unsure which version to keep, ask the other author or a mentor.
+
+**After your PR is merged**
+```bash
+git checkout staging
+git pull origin staging
+git branch -d elias/jwt_auth
 ```
 
 ---
 
 ## 6. Pull Request (PR) & Code Review Assignments
 
-1. Open all feature PRs targeting **`staging`** (never directly to `main` during feature work).
-2. Every PR requires **at least 1 approving review** before merging (use **Squash and merge** to keep `staging` history clean).
-3. Ensure no `.env` files, secrets, or `node_modules/` are staged.
+1. Open every PR into **`staging`**, never into `main`:
+   ```bash
+   gh pr create --base staging --fill
+   ```
+2. Every PR needs **at least 1 approval from someone other than the author**, with all comments resolved. A mentor approves and merges it with a merge commit:
+   ```bash
+   gh pr merge <number> --merge
+   ```
+3. Ensure no `.env` files, secrets, `node_modules/`, or build output are committed.
+4. Keep each PR small and focused on one thing. Push review fixes to the same branch.
 
 ### Cross-Team Review Matrix
+
+These peer reviews come in addition to mentor approval (Section 9).
 
 | Author | Primary Reviewer | Secondary / Integration Reviewer |
 |---|---|---|
 | **Elias Merga** (Backend Dev 1 / Lead) | Tekleyesus Getachew | Bekam Tilahun (for Auth API contracts) |
 | **Tekleyesus Getachew** (Backend Dev 2) | Elias Merga | Tamirat Megersa (for Step JSON & Progress APIs) |
-| **Bekam Tilahun** (Frontend Dev 1) | Tamirat Megersa | Elias Merga (for Auth & Reports integration) |
+| **Bekam Tilahun** (Frontend Dev 1) | Tamirat Megersa | Elias Merga (for Auth & student flow integration) |
+| **Bontu Ayele** (Frontend Dev 4) | Bekam Tilahun | Tekleyesus Getachew (for Teacher Reports API integration) |
 | **Yishilgeta Shanbel** (Frontend Dev 2) | Tamirat Megersa | Bekam Tilahun |
 | **Tamirat Megersa** (Frontend Dev 3) | Yishilgeta Shanbel | Tekleyesus Getachew (for Progress sync) |
 
@@ -115,7 +179,7 @@ Refers to Task ID in `team_assignments.md` (e.g., FE2-2).
 
 ## 7. Environment Variable (`.env`) & Conflict Prevention
 
-To prevent merge conflicts and secret leaks across the 5-person team:
+To prevent merge conflicts and secret leaks across the 6-person team:
 
 1. **Never commit `.env` files.** Both `frontend/.env`, `dashboard/.env`, and `backend/.env` are listed in `.gitignore`.
 2. **Maintain `.env.example` templates:** Only commit placeholder keys (`backend/.env.example`, `frontend/.env.example`, and `dashboard/.env.example`).
@@ -132,16 +196,25 @@ JWT_EXPIRES_IN=24h
 CLIENT_URL=http://localhost:5173
 ```
 
-**`frontend/.env.example`**
+**`frontend/.env.example`** and **`dashboard/.env.example`**
 ```env
 VITE_API_BASE_URL=http://localhost:5000/api/v1
 ```
 
 ---
 
-## 8. Release Tagging
+## 8. Updating `main` and Release Tagging
 
-At the end of each sprint week, **Elias Merga** (Technical Lead) merges `staging` into `main` after verifying the build and tags the milestone:
+When `staging` is stable, a **mentor** brings `main` up to date:
+
+```bash
+git checkout staging && git pull origin staging
+git checkout main && git pull origin main
+git merge --ff-only origin/staging
+git push origin main
+```
+
+Milestone tags, coordinated by **Elias Merga** (Technical Lead) after `main` is updated:
 
 ```text
 v0.1.0 — Week 1: Foundation, Auth & Schemas
@@ -155,5 +228,5 @@ v1.0.0 — Week 3: Integration, Teacher Reports, QA & VIrtualLab V1 MVP Release
 
 - **Official repository:** https://github.com/SPEC-DEVELOPERS-ORG/virtuallab
 - Keep all four project documents in `docs/`.
-- Pull Requests for feature work target `staging`; `main` is reserved for approved release merges.
+- All Pull Requests target `staging`; `main` is updated only by mentors.
 - **Mentor approval:** Obtain review/approval from **@DevNaolAyana** before merging into `staging` or `main`. Do not merge without the required mentor approval and repository branch-protection checks.

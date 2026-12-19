@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" rx="24" fill="#FFF5E9"/><circle cx="510" cy="85" r="95" fill="#FFE8CA"/>
+  <path d="M235 79h170M320 79v33" stroke="#365B72" stroke-width="10" stroke-linecap="round"/>
+  <path d="M320 112v14l-19 13 38 14-38 15 38 15-38 15 38 15-19 13v13" stroke="#2563EB" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="285" y="242" width="70" height="55" rx="9" fill="#F3A345" stroke="#DA8B28" stroke-width="5"/>
+  <path d="M403 129v91m-8-10 8 10 8-10" stroke="#2E8B7D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="431" y="179" fill="#24796E" font-family="Arial,sans-serif" font-size="18" font-weight="700">F</text>
+  <path d="M260 302h120" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round"/>
+  <text x="320" y="330" text-anchor="middle" fill="#64748B" font-family="Arial,sans-serif" font-size="16">Extension increases with applied force</text>
+</svg>
