@@ -1,16 +1,17 @@
-const filters = [
-  { value: "all", label: "All experiments" },
-  { value: "in-progress", label: "In progress" },
-  { value: "not-started", label: "Not started" },
-  { value: "completed", label: "Completed" },
-];
+export default function ExperimentFilters({ value, onChange, categories }) {
+  const filters = [
+    { value: "all", label: "All categories" },
+    ...categories.map((category) => ({
+      value: category,
+      label: category.replace(/\b\w/g, (letter) => letter.toUpperCase()),
+    })),
+  ];
 
-export default function ExperimentFilters({ value, onChange }) {
   return (
     <div
       className="filter-tabs"
       role="group"
-      aria-label="Filter by experiment status"
+      aria-label="Filter by experiment category"
     >
       {filters.map((filter) => (
         <button

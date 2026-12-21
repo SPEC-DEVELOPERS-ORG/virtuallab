@@ -1,26 +1,60 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Button from "../../components/common/Button.jsx";
 import Icon from "../../components/common/Icon.jsx";
+import { useAuth } from "../../context/useAuth.js";
 
 export default function RegisterForm() {
   const [showPasswords, setShowPasswords] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function handleSubmit(event) {
+  const { register } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  async function handleSubmit(event) {
     event.preventDefault();
+
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
-    if (form.password.value !== form.confirmPassword.value) {
+
+    const formData = new FormData(form);
+
+    const password = formData.get("password");
+    const confirmPassword = formData.get("confirmPassword");
+
+    if (password !== confirmPassword) {
       setError("Your passwords do not match. Please check and try again.");
       return;
     }
+
+    const userData = {
+      fullName: formData.get("fullName"),
+      email: formData.get("email"),
+      password,
+      role: formData.get("role"),
+    };
+
     setLoading(true);
-    setError(
-      "Account creation is not connected yet. Registration will be available when authentication is integrated.",
-    );
-    setLoading(false);
+    setError("");
+
+    try {
+      const user = await register(userData);
+      const defaultDestination =
+        user.role === "teacher" ? "/experiments" : "/dashboard";
+      navigate(location.state?.from?.pathname || defaultDestination, {
+        replace: true,
+      });
+    } catch (err) {
+      setError(
+        err.response?.data?.error?.message ||
+          err.response?.data?.message ||
+          "Unable to create your account. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -28,12 +62,15 @@ export default function RegisterForm() {
       <label className="form-field">
         Full name
         <input
-          name="name"
+          name="fullName"
           placeholder="e.g. Abebe Bekele"
           autoComplete="name"
+          minLength="2"
+          maxLength="100"
           required
         />
       </label>
+
       <label className="form-field">
         Email address
         <input
@@ -44,6 +81,7 @@ export default function RegisterForm() {
           required
         />
       </label>
+
       <label className="form-field">
         I am a
         <select name="role" defaultValue="student">
@@ -51,6 +89,7 @@ export default function RegisterForm() {
           <option value="teacher">Teacher</option>
         </select>
       </label>
+
       <div className="form-grid-two">
         <label className="form-field">
           Password
@@ -58,8 +97,8 @@ export default function RegisterForm() {
             <input
               type={showPasswords ? "text" : "password"}
               name="password"
-              placeholder="8+ characters"
-              minLength="8"
+              placeholder="6+ characters"
+              minLength="6"
               autoComplete="new-password"
               required
             />
@@ -73,27 +112,31 @@ export default function RegisterForm() {
             </button>
           </span>
         </label>
+
         <label className="form-field">
           Confirm password
           <input
             type={showPasswords ? "text" : "password"}
             name="confirmPassword"
             placeholder="Repeat password"
-            minLength="8"
+            minLength="6"
             autoComplete="new-password"
             required
           />
         </label>
       </div>
+
       {error && (
         <p className="form-message" role="alert">
           {error}
         </p>
       )}
+
       <Button type="submit" className="auth-submit" disabled={loading}>
-        {loading ? "Creating account…" : "Create account"}
+        {loading ? "Creating account..." : "Create account"}
         <Icon name="arrow" size={18} />
       </Button>
+
       <p className="auth-switch">
         Already have an account? <Link to="/login">Sign in</Link>
       </p>
