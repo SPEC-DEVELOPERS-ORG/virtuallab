@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import Icon from "../common/Icon.jsx";
+import { useAuth } from "../../context/useAuth.js";
 
 const links = [
   { to: "/dashboard", label: "Dashboard", icon: "dashboard" },
@@ -10,6 +11,12 @@ const links = [
 ];
 
 export default function Sidebar({ collapsed, mobileOpen, onNavigate }) {
+  const { user } = useAuth();
+  const visibleLinks =
+    user?.role === "teacher"
+      ? links.filter(({ label }) => label === "Experiments")
+      : links;
+
   return (
     <>
       {mobileOpen && (
@@ -24,7 +31,7 @@ export default function Sidebar({ collapsed, mobileOpen, onNavigate }) {
       >
         <div className="sidebar-label">LEARNING SPACE</div>
         <nav aria-label="Main navigation" className="sidebar-nav">
-          {links.map(({ to, label, icon }, index) => (
+          {visibleLinks.map(({ to, label, icon }, index) => (
             <NavLink
               key={label}
               to={to}

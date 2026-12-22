@@ -285,7 +285,6 @@ select:focus-visible {
   text-align: left;
   background: transparent;
   border: 0;
-  cursor: pointer;
 }
 .avatar {
   display: grid;
@@ -658,6 +657,13 @@ select:focus-visible {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.experiment-image-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #6984a2;
 }
 .subject-pill,
 .duration-pill {

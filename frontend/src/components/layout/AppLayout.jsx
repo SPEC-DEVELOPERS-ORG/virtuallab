@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
+import { ExperimentsProvider } from "../../context/ExperimentsContext.jsx";
+import { StudentProgressProvider } from "../../context/StudentProgressContext.jsx";
 import Sidebar from "./Sidebar.jsx";
 import TopNavbar from "./TopNavbar.jsx";
 
@@ -23,7 +25,11 @@ export default function AppLayout() {
           }}
         />
         <main className="main-content">
-          <Outlet />
+          <ExperimentsProvider>
+            <StudentProgressProvider>
+              <Outlet />
+            </StudentProgressProvider>
+          </ExperimentsProvider>
         </main>
       </div>
     </div>

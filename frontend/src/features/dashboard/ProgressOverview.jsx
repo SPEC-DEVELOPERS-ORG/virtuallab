@@ -1,16 +1,27 @@
 import StatCard from "../../components/common/StatCard.jsx";
-import { mockExperiments } from "../../data/mockExperiments.js";
 
-export default function ProgressOverview() {
-  const completed = mockExperiments.filter(
-    (item) => item.status === "completed",
-  ).length;
-  const inProgress = mockExperiments.filter(
-    (item) => item.status === "in-progress",
-  ).length;
-  const notStarted = mockExperiments.filter(
-    (item) => item.status === "not-started",
-  ).length;
+function countStatus(progressRecords, status) {
+  if (!Array.isArray(progressRecords)) return "—";
+
+  return progressRecords.filter((record) => record.status === status).length
+    .toString()
+    .padStart(2, "0");
+}
+
+export default function ProgressOverview({
+  experiments = [],
+  progressRecords,
+  loading = false,
+  error = "",
+}) {
+  const progressAvailable = Array.isArray(progressRecords);
+  const progressLabel = loading
+    ? "Loading progress"
+    : error
+      ? "Progress unavailable"
+      : progressAvailable
+        ? "Synced progress"
+        : "Progress not loaded";
   return (
     <section className="dashboard-section progress-section">
       <div className="section-heading">
@@ -18,33 +29,39 @@ export default function ProgressOverview() {
           <span className="eyebrow">YOUR LEARNING</span>
           <h2>Progress overview</h2>
         </div>
-        <span className="mock-note">Sample progress</span>
+        <span className="mock-note">
+          {progressLabel}
+        </span>
       </div>
       <div className="stats-grid">
         <StatCard
           title="Total experiments"
-          value={mockExperiments.length.toString().padStart(2, "0")}
+          value={experiments.length.toString().padStart(2, "0")}
           icon="flask"
           tone="blue"
           note="In your learning path"
         />
         <StatCard
           title="Completed"
-          value={completed.toString().padStart(2, "0")}
+          value={countStatus(progressRecords, "completed")}
           icon="check"
           tone="green"
-          note="Great work so far"
+          note={
+            progressAvailable ? "Great work so far" : "Awaiting progress data"
+          }
         />
         <StatCard
           title="In progress"
-          value={inProgress.toString().padStart(2, "0")}
+          value={countStatus(progressRecords, "in_progress")}
           icon="clock"
           tone="amber"
-          note="Pick up where you left off"
+          note={
+            progressAvailable ? "Pick up where you left off" : "Awaiting progress data"
+          }
         />
         <StatCard
           title="Not started"
-          value={notStarted.toString().padStart(2, "0")}
+          value={countStatus(progressRecords, "not_started")}
           icon="book"
           tone="slate"
           note="Ready when you are"
