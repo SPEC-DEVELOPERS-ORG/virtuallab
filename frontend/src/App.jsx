@@ -4,8 +4,10 @@ import { AuthProvider } from "./context/AuthContext.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import ExperimentsPage from "./pages/ExperimentsPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
+import ProtectedRoute from "./features/auth/ProtectedRoute.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import ExperimentWorkspace from "./features/stateMachine/ExperimentWorkspace.jsx";
+import PostLabSummaryPage from "./pages/PostLabSummaryPage.jsx";
 
 function NotFoundPage() {
   return (
@@ -28,9 +30,31 @@ export default function App() {
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route element={<AppLayout />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
+
+          <Route
+            element={
+              <ProtectedRoute>
+                <AppLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute allowedRoles={["student"]}>
+                  <DashboardPage />
+                </ProtectedRoute>
+              }
+            />
             <Route path="/experiments" element={<ExperimentsPage />} />
+            <Route
+              path="/experiments/:experimentSlug/summary"
+              element={
+                <ProtectedRoute allowedRoles={["student"]}>
+                  <PostLabSummaryPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/experiments/:experimentId/workspace"
               element={<ExperimentWorkspace />}
@@ -40,6 +64,7 @@ export default function App() {
               element={<Navigate to="/experiments/ohms-law/workspace" replace />}
             />
           </Route>
+
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>
