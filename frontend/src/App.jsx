@@ -1,13 +1,21 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import AppLayout from "./components/layout/AppLayout.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
+import { useAuth } from "./context/useAuth.js";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import ExperimentsPage from "./pages/ExperimentsPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import ProtectedRoute from "./features/auth/ProtectedRoute.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import ExperimentWorkspace from "./features/stateMachine/ExperimentWorkspace.jsx";
+import TeacherDashboardPage from "./features/teacher/TeacherDashboardPage.jsx";
 import PostLabSummaryPage from "./pages/PostLabSummaryPage.jsx";
+
+function TeacherDashboardForAccount() {
+  const { user } = useAuth();
+
+  return <TeacherDashboardPage key={user?.id ?? user?._id ?? user?.email} />;
+}
 
 function NotFoundPage() {
   return (
@@ -30,7 +38,6 @@ export default function App() {
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-
           <Route
             element={
               <ProtectedRoute>
@@ -43,6 +50,14 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={["student"]}>
                   <DashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/teacher-dashboard"
+              element={
+                <ProtectedRoute allowedRoles={["teacher"]}>
+                  <TeacherDashboardForAccount />
                 </ProtectedRoute>
               }
             />
