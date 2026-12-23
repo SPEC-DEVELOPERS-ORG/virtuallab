@@ -56,12 +56,25 @@ async function getStudentReports(query = {}) {
     throw new AppError('sortOrder must be either asc or desc.', 400, 'VALIDATION_ERROR');
   }
 
-  if (experimentId && !mongoose.Types.ObjectId.isValid(experimentId)) {
+  if (
+    experimentId !== undefined &&
+    (typeof experimentId !== 'string' || !mongoose.Types.ObjectId.isValid(experimentId))
+  ) {
     throw new AppError('Invalid experimentId format.', 400, 'INVALID_EXPERIMENT_ID');
   }
 
-  if (studentId && !mongoose.Types.ObjectId.isValid(studentId)) {
+  if (
+    studentId !== undefined &&
+    (typeof studentId !== 'string' || !mongoose.Types.ObjectId.isValid(studentId))
+  ) {
     throw new AppError('Invalid studentId format.', 400, 'INVALID_STUDENT_ID');
+  }
+
+  if (
+    experimentSlug !== undefined &&
+    (typeof experimentSlug !== 'string' || !experimentSlug.trim())
+  ) {
+    throw new AppError('experimentSlug must be a non-empty string.', 400, 'VALIDATION_ERROR');
   }
 
   // Resolve target experiments

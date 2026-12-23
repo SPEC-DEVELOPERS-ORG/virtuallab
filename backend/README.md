@@ -179,6 +179,48 @@ Requires `Authorization: Bearer <token>` and returns `200 OK` with the authentic
    ```
 2. For manual testing against a running server, configure `backend/.env` with a valid `MONGODB_URI` and `JWT_SECRET`, start the server with `npm run dev`, and test `/api/v1/auth/register`, `/api/v1/auth/login`, and `/api/v1/auth/me`.
 
+## Seeding Experiments
+
+Populate the 3 Version 1 MVP physics experiments (`ohms-law`, `simple-pendulum`, `hookes-law`) into MongoDB:
+
+```bash
+npm run seed
+```
+
+`seed/seed.js` upserts each experiment by `slug`, so running `npm run seed` multiple times updates definitions in place without creating duplicates.
+
+## Experiments, Progress & Teacher Reports APIs
+
+All endpoints below require `Authorization: Bearer <token>` (`requireAuth`).
+
+### Experiments (`/api/v1/experiments`)
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/v1/experiments` | Student, Teacher | List experiment summaries with `totalSteps`. |
+| `GET` | `/api/v1/experiments/:slug` | Student, Teacher | Fetch full experiment definition (`canvasConfig`, `steps`, `quizQuestions` without `correctIndex`). |
+| `POST` | `/api/v1/experiments` | Teacher | Create a new experiment definition. |
+
+### Student Progress (`/api/v1/progress`)
+
+Restricted to `student` role (`requireRole('student')`).
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/progress/me` | List all progress records for the authenticated student. |
+| `GET` | `/api/v1/progress/:experimentId` | Resume saved progress (returns default `not_started` state on first launch). |
+| `POST` | `/api/v1/progress/:experimentId/step` | Idempotently record completed `stepNumber`, `timeDeltaSeconds`, and `hintsUsedDelta`. |
+| `POST` | `/api/v1/progress/:experimentId/mistake` | Log a safety/validation mistake (`{ stepNumber, code, message }`). |
+| `POST` | `/api/v1/progress/:experimentId/complete` | Submit `{ answers, timeDeltaSeconds }` and compute `quizScore`, `labScore`, and `totalScore` server-side. |
+
+### Teacher Reports (`/api/v1/reports`)
+
+Restricted to `teacher` role (`requireRole('teacher')`).
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/reports/students` | Aggregated student progress, scores, time spent, and mistakes. Supports `experimentSlug`, `experimentId`, `studentId`, `search`, `status` (`not_started` \| `in_progress` \| `completed`), `sortBy` (`fullName` \| `averageScore` \| `totalTimeSpentSeconds` \| `completedCount`), and `sortOrder` (`asc` \| `desc`). |
+
 ## Troubleshooting
 
 - **Startup fails with `Missing required environment variable(s)`:** Ensure `backend/.env` exists and defines `MONGODB_URI`, `JWT_SECRET`, and `CLIENT_URL`.
