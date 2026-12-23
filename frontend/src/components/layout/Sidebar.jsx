@@ -8,14 +8,18 @@ const links = [
   { to: "/dashboard", label: "My Progress", icon: "chart" },
   { to: "/dashboard", label: "Profile", icon: "user" },
   { to: "/dashboard", label: "Settings", icon: "settings" },
+  { to: "/teacher-dashboard", label: "Teacher Dashboard", icon: "chart" },
 ];
 
 export default function Sidebar({ collapsed, mobileOpen, onNavigate }) {
   const { user } = useAuth();
   const visibleLinks =
     user?.role === "teacher"
-      ? links.filter(({ label }) => label === "Experiments")
-      : links;
+      ? links.filter(
+          ({ label }) =>
+            label === "Experiments" || label === "Teacher Dashboard",
+        )
+      : links.filter(({ label }) => label !== "Teacher Dashboard");
 
   return (
     <>
@@ -35,7 +39,7 @@ export default function Sidebar({ collapsed, mobileOpen, onNavigate }) {
             <NavLink
               key={label}
               to={to}
-              end={index === 0}
+              end={index === 0 || to === "/teacher-dashboard"}
               onClick={onNavigate}
               title={collapsed ? label : undefined}
               className={({ isActive }) =>
