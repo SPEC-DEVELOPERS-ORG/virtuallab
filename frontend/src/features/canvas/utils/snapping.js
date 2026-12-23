@@ -1,4 +1,8 @@
 
+export function getSafeGridSize(gridSize) {
+  return Number.isFinite(gridSize) && gridSize > 0 ? gridSize : 20;
+}
+
 /**
  * Snap a coordinate to the nearest grid position.
  *

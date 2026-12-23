@@ -21,11 +21,15 @@ function DraggableComponent({
       y={y}
       draggable={draggable}
       onDragEnd={(event) => {
-        onDragEnd?.({
+        const snappedPosition = onDragEnd?.({
           id,
           x: event.target.x(),
           y: event.target.y(),
         });
+
+        if (snappedPosition) {
+          event.target.position(snappedPosition);
+        }
       }}
       onClick={onClick}
       onTap={onClick}

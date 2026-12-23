@@ -1,5 +1,7 @@
 
+import { useMemo } from "react";
 import CanvasWorkspace from "../canvas/components/LabWorkspace";
+const EMPTY_OBJECT = {};
 
 const COMPONENT_PRESENTATION = {
   battery_9v: {
@@ -96,10 +98,10 @@ function createPaletteItems(canvasConfig = {}) {
   }));
 }
 
-function calculateInitialMetrics(experiment) {
-  const parameters = experiment.canvasConfig?.initialParameters ?? {};
+function calculateInitialMetrics(slug, canvasConfig) {
+  const parameters = canvasConfig.initialParameters ?? {};
 
-  switch (experiment.slug) {
+  switch (slug) {
     case "ohms-law": {
       const voltage = parameters.voltage ?? 0;
       const resistance = parameters.resistance ?? 0;
@@ -115,7 +117,7 @@ function calculateInitialMetrics(experiment) {
     case "simple-pendulum": {
       const length = parameters.length ?? 1;
       const angleDeg = parameters.angleDeg ?? 0;
-      const gravity = experiment.canvasConfig?.gravity ?? 9.81;
+      const gravity = canvasConfig.gravity ?? 9.81;
 
       return {
         length,
@@ -130,7 +132,7 @@ function calculateInitialMetrics(experiment) {
     case "hookes-law": {
       const mass = parameters.mass ?? 0;
       const springConstant = parameters.springConstant ?? 0;
-      const gravity = experiment.canvasConfig?.gravity ?? 9.81;
+      const gravity = canvasConfig.gravity ?? 9.81;
 
       return {
         mass,
@@ -152,6 +154,18 @@ function LabWorkspace({
   onWorkspaceStateChange,
   onComponentsChange,
 }) {
+  const canvasConfig = experiment?.canvasConfig ?? EMPTY_OBJECT;
+
+  const items = useMemo(
+    () => createPaletteItems(canvasConfig),
+    [canvasConfig]
+  );
+
+  const metrics = useMemo(
+    () => calculateInitialMetrics(experiment?.slug, canvasConfig),
+    [experiment?.slug, canvasConfig]
+  );
+
   if (!experiment?.slug) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
@@ -160,12 +174,9 @@ function LabWorkspace({
     );
   }
 
-  const canvasConfig = experiment.canvasConfig ?? {};
-  const items = createPaletteItems(canvasConfig);
-  const metrics = calculateInitialMetrics(experiment);
-
   return (
     <CanvasWorkspace
+      key={experiment.slug}
       experimentSlug={experiment.slug}
       items={items}
       canvasConfig={canvasConfig}
