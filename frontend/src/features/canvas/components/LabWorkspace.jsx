@@ -1,23 +1,55 @@
 import useWorkspaceState from "../hooks/useWorkspaceState";
-import { snapPosition } from "../utils/snapping";
+import { getSafeGridSize, snapPosition } from "../utils/snapping";
 import { useEffect, useRef, useState } from "react";
 import LabStage from "./LabStage";
 import DraggableComponent from "./DraggableComponent";
 import ComponentPalette from "./ComponentPalette";
 
+const EMPTY_ARRAY = [];
+const EMPTY_OBJECT = {};
+
+function areArraysEqual(left = EMPTY_ARRAY, right = EMPTY_ARRAY) {
+  return (
+    left.length === right.length &&
+    left.every((value, index) => value === right[index])
+  );
+}
+
+function areObjectsEqual(left = EMPTY_OBJECT, right = EMPTY_OBJECT) {
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+
+  return (
+    leftKeys.length === rightKeys.length &&
+    leftKeys.every((key) => left[key] === right[key])
+  );
+}
+
+function areWorkspaceStatesEqual(left, right) {
+  return (
+    left !== null &&
+    right !== null &&
+    left.topology === right.topology &&
+    areArraysEqual(left.components, right.components) &&
+    areObjectsEqual(left.metrics, right.metrics) &&
+    areArraysEqual(left.activeWarnings, right.activeWarnings)
+  );
+}
+
 function LabWorkspace({
   experimentSlug,
-  items = [],
-  canvasConfig = {},
+  items = EMPTY_ARRAY,
+  canvasConfig = EMPTY_OBJECT,
   topology,
-  metrics = {},
-  activeWarnings = [],
+  metrics = EMPTY_OBJECT,
+  activeWarnings = EMPTY_ARRAY,
   onComponentsChange,
   onWorkspaceStateChange,
 }) {
   const [selectedItemId, setSelectedItemId] = useState(null);
   const [components, setComponents] = useState([]);
   const nextId = useRef(1);
+  const gridSize = getSafeGridSize(canvasConfig.gridSize);
 
   const workspaceState = useWorkspaceState({
     experimentSlug,
@@ -26,12 +58,24 @@ function LabWorkspace({
     metrics,
     activeWarnings,
   });
+  const lastNotifiedWorkspaceState = useRef(null);
 
   useEffect(() => {
     onComponentsChange?.(components);
   }, [components, onComponentsChange]);
 
   useEffect(() => {
+    if (
+      !onWorkspaceStateChange ||
+      areWorkspaceStatesEqual(
+        lastNotifiedWorkspaceState.current,
+        workspaceState
+      )
+    ) {
+      return;
+    }
+
+    lastNotifiedWorkspaceState.current = workspaceState;
     onWorkspaceStateChange?.(workspaceState);
   }, [workspaceState, onWorkspaceStateChange]);
 
@@ -76,7 +120,7 @@ function LabWorkspace({
     const snappedPosition = snapPosition({
       x: updatedPosition.x,
       y: updatedPosition.y,
-    });
+    }, gridSize);
 
     setComponents((previous) =>
       previous.map((component) =>
@@ -89,6 +133,8 @@ function LabWorkspace({
           : component
       )
     );
+
+    return snappedPosition;
   }
 
   return (
@@ -110,7 +156,7 @@ function LabWorkspace({
           className="w-full"
           width={canvasConfig.width ?? 900}
           height={canvasConfig.height ?? 560}
-          gridSize={canvasConfig.gridSize ?? 20}
+          gridSize={gridSize}
           onMouseDown={handleStageClick}
           onTouchStart={handleStageClick}
         >
