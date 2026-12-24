@@ -189,6 +189,24 @@ describe('Teacher Reports API (GET /api/v1/reports/students)', () => {
     assert.equal(badSort.status, 400);
     assert.equal(badSort.body.error.code, 'VALIDATION_ERROR');
 
+    const emptySlug = await request(app)
+      .get('/api/v1/reports/students?experimentSlug=')
+      .set('Authorization', `Bearer ${teacherToken}`);
+    assert.equal(emptySlug.status, 400);
+    assert.equal(emptySlug.body.error.code, 'VALIDATION_ERROR');
+
+    const objectExpId = await request(app)
+      .get('/api/v1/reports/students?experimentId[ne]=1')
+      .set('Authorization', `Bearer ${teacherToken}`);
+    assert.equal(objectExpId.status, 400);
+    assert.equal(objectExpId.body.error.code, 'INVALID_EXPERIMENT_ID');
+
+    const objectStudentId = await request(app)
+      .get('/api/v1/reports/students?studentId[ne]=1')
+      .set('Authorization', `Bearer ${teacherToken}`);
+    assert.equal(objectStudentId.status, 400);
+    assert.equal(objectStudentId.body.error.code, 'INVALID_STUDENT_ID');
+
     Experiment.find = () => makeQueryChain([]);
     const missingExp = await request(app)
       .get('/api/v1/reports/students?experimentSlug=does-not-exist')
