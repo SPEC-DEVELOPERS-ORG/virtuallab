@@ -39,8 +39,9 @@ export default function ExperimentCard({ experiment, progress = null }) {
   const destination =
     status === "completed" || quizReady
       ? `/experiments/${experiment.slug}/summary`
-      : `/experiments/${experiment.slug}/workspace`;
-
+      : experiment.slug === "ohms-law"
+        ? `/experiments/${experiment.slug}/workspace`
+        : "/experiments";
   return (
     <article className="experiment-card">
       <div className="experiment-image">

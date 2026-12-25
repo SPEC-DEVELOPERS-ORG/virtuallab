@@ -4,13 +4,105 @@ const QUEUE_KEY = "virtuallab-progress-queue";
 const LOCAL_PREFIX = "virtuallab-progress:";
 const saveChains = new Map();
 const operationEpochs = new Map();
+const latestRevisions = new Map();
 
 function getEpoch(experimentId) {
   return operationEpochs.get(experimentId) || 0;
 }
 
+function getLatestRevision(experimentId) {
+  const local = readLocalProgress(experimentId);
+  const queued = readQueue().find((item) => item.experimentId === experimentId);
+  return Math.max(
+    latestRevisions.get(experimentId) || 0,
+    local?.revision || 0,
+    queued?.revision || 0,
+  );
+}
+
+function safeSetItem(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function localProgressKey(experimentId) {
   return `${LOCAL_PREFIX}${experimentId}`;
+}
+
+export function progressSnapshotSignature(experimentId, progress) {
+  return JSON.stringify({ experimentId, progress });
+}
+
+export function getLatestProgressRevision(experimentId) {
+  return getLatestRevision(experimentId);
+}
+
+export function createProgressSaveTracker() {
+  let latestAttemptId = 0;
+  let inFlight = null;
+  let lastSavedSignature = null;
+  let lastSavedRevision = 0;
+
+  return {
+    begin(signature) {
+      if (
+        inFlight?.signature === signature ||
+        (!inFlight && signature === lastSavedSignature)
+      ) {
+        return null;
+      }
+
+      const attempt = { id: ++latestAttemptId, signature, revision: 0 };
+      lastSavedSignature = null;
+      inFlight = attempt;
+      return attempt;
+    },
+    setRevision(attempt, revision) {
+      attempt.revision = revision;
+    },
+    complete(attempt, result) {
+      if (inFlight?.id === attempt.id) inFlight = null;
+      if (
+        latestAttemptId !== attempt.id ||
+        (result === "synced" && attempt.revision < lastSavedRevision)
+      ) {
+        return false;
+      }
+      if (result === "synced") {
+        lastSavedSignature = attempt.signature;
+        lastSavedRevision = attempt.revision;
+      }
+      return true;
+    },
+    markSaved(signature, revision, expectedAttemptId) {
+      if (
+        latestAttemptId !== expectedAttemptId ||
+        revision < lastSavedRevision ||
+        (inFlight && revision < inFlight.revision)
+      ) {
+        return false;
+      }
+      lastSavedSignature = signature;
+      lastSavedRevision = revision;
+      return true;
+    },
+    isLatest(attempt) {
+      return latestAttemptId === attempt.id;
+    },
+    getLatestAttemptId() {
+      return latestAttemptId;
+    },
+    reset() {
+      latestAttemptId += 1;
+      inFlight = null;
+      lastSavedSignature = null;
+      lastSavedRevision = 0;
+    },
+  };
 }
 
 function readLocalProgress(experimentId) {
@@ -23,7 +115,7 @@ function readLocalProgress(experimentId) {
 }
 
 function writeQueue(queue) {
-  localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+  return safeSetItem(QUEUE_KEY, JSON.stringify(queue));
 }
 
 function queueRevision(queue, experimentId) {
@@ -44,7 +136,7 @@ function replaceQueuedUpdate(update) {
     (item) => item.experimentId !== update.experimentId,
   );
   queue.push(update);
-  writeQueue(queue);
+  return writeQueue(queue);
 }
 
 function removeQueuedUpdate(experimentId, revision) {
@@ -52,7 +144,7 @@ function removeQueuedUpdate(experimentId, revision) {
     (item) =>
       item.experimentId !== experimentId || item.revision !== revision,
   );
-  writeQueue(queue);
+  return writeQueue(queue);
 }
 
 function enqueueSerial(experimentId, operation) {
@@ -76,13 +168,10 @@ function enqueueSerial(experimentId, operation) {
 
 async function postIfLatest(update, epoch) {
   const { experimentId, revision, progress } = update;
-  const latestQueued = readQueue().find(
-    (item) => item.experimentId === experimentId,
-  );
 
   if (
     getEpoch(experimentId) !== epoch ||
-    latestQueued?.revision !== revision
+    getLatestRevision(experimentId) !== revision
   ) {
     return "superseded";
   }
@@ -102,19 +191,27 @@ async function postIfLatest(update, epoch) {
   const newestQueued = readQueue().find(
     (item) => item.experimentId === experimentId,
   );
-  if (newestQueued?.revision !== revision) {
+  if (
+    getEpoch(experimentId) !== epoch ||
+    getLatestRevision(experimentId) !== revision ||
+    (newestQueued && newestQueued.revision !== revision)
+  ) {
     return "superseded";
   }
 
-  removeQueuedUpdate(experimentId, revision);
+  const queueRemoved = removeQueuedUpdate(experimentId, revision);
   const local = readLocalProgress(experimentId);
+  let localUpdated = true;
   if (local?.revision === revision) {
     local.needsRemoteReset = false;
     local.updatedAt = Date.now();
-    localStorage.setItem(localProgressKey(experimentId), JSON.stringify(local));
+    localUpdated = safeSetItem(
+      localProgressKey(experimentId),
+      JSON.stringify(local),
+    );
   }
 
-  return "synced";
+  return queueRemoved && localUpdated ? "synced" : "storage-error";
 }
 
 export function readQueue() {
@@ -165,12 +262,14 @@ export function saveProgress(experimentId, progress) {
     Math.max(
       local?.revision || 0,
       queueRevision(queue, experimentId),
+      latestRevisions.get(experimentId) || 0,
     ) + 1;
   const update = createQueueUpdate(experimentId, progress, revision);
   const epoch = getEpoch(experimentId);
 
-  replaceQueuedUpdate(update);
-  localStorage.setItem(
+  latestRevisions.set(experimentId, revision);
+  const queueSaved = replaceQueuedUpdate(update);
+  const localSaved = safeSetItem(
     localProgressKey(experimentId),
     JSON.stringify({
       progress,
@@ -181,7 +280,13 @@ export function saveProgress(experimentId, progress) {
     }),
   );
 
-  return enqueueSerial(experimentId, () => postIfLatest(update, epoch));
+  return enqueueSerial(experimentId, () => postIfLatest(update, epoch)).then(
+    (result) =>
+      (result === "offline" || result === "synced") &&
+      (!queueSaved || !localSaved)
+        ? "storage-error"
+        : result,
+  );
 }
 
 export function resetProgressLocally(experimentId, progress, workspaceState) {
@@ -191,13 +296,16 @@ export function resetProgressLocally(experimentId, progress, workspaceState) {
   const queue = readQueue().filter(
     (item) => item.experimentId !== experimentId,
   );
-  writeQueue(queue);
-
   const local = readLocalProgress(experimentId);
   const revision =
-    Math.max(local?.revision || 0, queueRevision(readQueue(), experimentId)) +
-    1;
-  localStorage.setItem(
+    Math.max(
+      local?.revision || 0,
+      queueRevision(readQueue(), experimentId),
+      latestRevisions.get(experimentId) || 0,
+    ) + 1;
+  latestRevisions.set(experimentId, revision);
+  const resetQueueSaved = writeQueue(queue);
+  const resetRecordSaved = safeSetItem(
     localProgressKey(experimentId),
     JSON.stringify({
       progress,
@@ -207,11 +315,14 @@ export function resetProgressLocally(experimentId, progress, workspaceState) {
       needsRemoteReset: true,
     }),
   );
+  return resetQueueSaved && resetRecordSaved;
 }
 
 export async function loadProgress(experimentId) {
   try {
-    const response = await api.get(`/progress/${experimentId}`);
+    const response = await api.get(`/progress/${experimentId}`, {
+      timeout: 8000,
+    });
     return response.data?.data || response.data || null;
   } catch {
     return null;
@@ -223,9 +334,12 @@ export async function retryQueuedProgress() {
   const results = await Promise.all(
     queued.map((update) => {
       const epoch = getEpoch(update.experimentId);
-      return enqueueSerial(update.experimentId, () =>
-        postIfLatest(update, epoch),
-      );
+      return enqueueSerial(update.experimentId, async () => ({
+        experimentId: update.experimentId,
+        revision: update.revision,
+        progress: update.progress,
+        result: await postIfLatest(update, epoch),
+      }));
     }),
   );
 
