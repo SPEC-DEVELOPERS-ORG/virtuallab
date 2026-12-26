@@ -12,11 +12,16 @@ import {
   saveProgress,
   hasPendingRemoteReset,
   hasQueuedProgress,
+  createProgressSaveTracker,
+  getLatestProgressRevision,
+  progressSnapshotSignature,
   resetProgressLocally,
   selectRestoredProgress,
 } from "./progressSyncService.js";
 
 const LOCAL_PREFIX = "virtuallab-progress:";
+const INITIAL_SAVE_RETRY_DELAY = 5000;
+const MAX_SAVE_RETRY_DELAY = 60000;
 
 function createInitialWorkspaceState() {
   return {
@@ -31,9 +36,12 @@ function createInitialWorkspaceState() {
 export default function ExperimentWorkspace() {
   const { experimentId = "ohms-law" } = useParams();
   const navigate = useNavigate();
-  const config = experimentStepConfigs[experimentId] || experimentStepConfigs["ohms-law"];
+  const config = Object.hasOwn(experimentStepConfigs, experimentId)
+    ? experimentStepConfigs[experimentId]
+    : experimentStepConfigs["ohms-law"];
   const [progress, dispatch] = useReducer(stepTrackerReducer, initialStepState);
   const [workspaceState, setWorkspaceState] = useState(createInitialWorkspaceState);
+  const [workspaceDirty, setWorkspaceDirty] = useState(false);
   const [feedback, setFeedback] = useState({
     kind: "info",
     message: "Start with the first step, then validate your setup.",
@@ -46,6 +54,12 @@ export default function ExperimentWorkspace() {
   const [trackerOpen, setTrackerOpen] = useState(false);
   const [isRestoring, setIsRestoring] = useState(true);
   const elapsedSecondsRef = useRef(progress.elapsedSeconds);
+  const progressSaveTrackerRef = useRef(createProgressSaveTracker());
+  const queuedRetryRef = useRef(null);
+  const retryTimerRef = useRef(null);
+  const retryDelayRef = useRef(INITIAL_SAVE_RETRY_DELAY);
+  const [retryNonce, setRetryNonce] = useState(0);
+  const skipNextSyncRef = useRef(false);
 
   useEffect(() => {
     elapsedSecondsRef.current = progress.elapsedSeconds;
@@ -54,6 +68,20 @@ export default function ExperimentWorkspace() {
   const isFinished = progress.completedSteps.length === config.steps.length;
   const currentStep = config.steps.find((step) => step.stepNumber === progress.currentStep);
   const percent = Math.round((progress.completedSteps.length / config.steps.length) * 100);
+
+  async function retryQueuedProgressOnce() {
+    if (!queuedRetryRef.current) {
+      const retry = retryQueuedProgress();
+      queuedRetryRef.current = retry;
+      const clearRetry = () => {
+        if (queuedRetryRef.current === retry) {
+          queuedRetryRef.current = null;
+        }
+      };
+      retry.then(clearRetry, clearRetry);
+    }
+    return queuedRetryRef.current;
+  }
 
   useEffect(() => {
     let active = true;
@@ -85,6 +113,7 @@ export default function ExperimentWorkspace() {
             restored.value.workspaceState ||
             restored.value.progress.workspaceState;
           if (restoredWorkspace) setWorkspaceState(restoredWorkspace);
+          setWorkspaceDirty(false);
           setSyncState(
             restored.value.needsRemoteReset
               ? "local-reset"
@@ -106,6 +135,7 @@ export default function ExperimentWorkspace() {
             },
           });
           if (backend.workspaceState) setWorkspaceState(backend.workspaceState);
+          setWorkspaceDirty(false);
           setSyncState("synced");
         } else {
           setSyncState("offline");
@@ -119,7 +149,10 @@ export default function ExperimentWorkspace() {
           });
         }
       } finally {
-        if (active) setIsRestoring(false);
+        if (active) {
+          skipNextSyncRef.current = true;
+          setIsRestoring(false);
+        }
       }
     }
     restore();
@@ -136,9 +169,69 @@ export default function ExperimentWorkspace() {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => () => {
+    if (retryTimerRef.current) window.clearTimeout(retryTimerRef.current);
+  }, []);
+
   useEffect(() => {
-    async function syncWhenOnline() {
+    async function syncWhenOnline(latestPayload, attempt) {
       setSyncState("saving");
+      const saving = saveProgress(config.id, latestPayload);
+      progressSaveTrackerRef.current.setRevision(
+        attempt,
+        getLatestProgressRevision(config.id),
+      );
+      const result = await saving;
+      if (!progressSaveTrackerRef.current.complete(attempt, result)) return;
+      if (result !== "superseded") setSyncState(result);
+      if (result === "synced") {
+        retryDelayRef.current = INITIAL_SAVE_RETRY_DELAY;
+      }
+      if (navigator.onLine && result === "synced") {
+        let retryResult;
+        try {
+          retryResult = await retryQueuedProgressOnce();
+        } catch {
+          if (progressSaveTrackerRef.current.isLatest(attempt)) {
+            setSyncState("offline");
+          }
+          return;
+        }
+        if (!progressSaveTrackerRef.current.isLatest(attempt)) return;
+        if (hasPendingRemoteReset(config.id)) {
+          setSyncState("local-reset");
+        } else {
+          setSyncState(retryResult.remaining ? "offline" : result);
+        }
+      } else if (
+        result !== "synced" &&
+        result !== "superseded" &&
+        navigator.onLine
+      ) {
+        if (retryTimerRef.current) window.clearTimeout(retryTimerRef.current);
+        const delay = retryDelayRef.current;
+        retryDelayRef.current = Math.min(delay * 2, MAX_SAVE_RETRY_DELAY);
+        retryTimerRef.current = window.setTimeout(
+          () => {
+            retryTimerRef.current = null;
+            setRetryNonce((value) => value + 1);
+          },
+          delay,
+        );
+      }
+    }
+    if (isRestoring) return;
+    if (skipNextSyncRef.current) {
+      skipNextSyncRef.current = false;
+      return;
+    }
+    if (
+      workspaceDirty ||
+      progress.completedSteps.length ||
+      progress.hintsUsed ||
+      progress.mistakes.length
+    ) {
+
       const latestPayload = {
         status: isFinished ? "completed" : "in_progress",
         currentStep: progress.currentStep,
@@ -148,40 +241,85 @@ export default function ExperimentWorkspace() {
         timeSpentSeconds: elapsedSecondsRef.current,
         workspaceState,
       };
-      const result = await saveProgress(config.id, latestPayload);
-      if (result !== "superseded") setSyncState(result);
-      if (navigator.onLine) {
-        const retryResult = await retryQueuedProgress();
-        if (hasPendingRemoteReset(config.id)) {
-          setSyncState("local-reset");
-        } else if (result !== "superseded") {
-          setSyncState(retryResult.remaining ? "offline" : result);
+      const signature = progressSnapshotSignature(config.id, latestPayload);
+      const attempt = progressSaveTrackerRef.current.begin(signature);
+      if (attempt) {
+        if (retryTimerRef.current) {
+          window.clearTimeout(retryTimerRef.current);
+          retryTimerRef.current = null;
         }
+        syncWhenOnline(latestPayload, attempt);
       }
     }
-    if (
-      !isRestoring &&
-      (progress.completedSteps.length || progress.hintsUsed || progress.mistakes.length)
-    ) {
-      syncWhenOnline();
-    }
-  }, [isRestoring, progress.completedSteps, progress.hintsUsed, progress.mistakes, progress.currentStep, isFinished, workspaceState, config.id]);
+  }, [isRestoring, workspaceDirty, progress.completedSteps, progress.hintsUsed, progress.mistakes, progress.currentStep, isFinished, workspaceState, config.id, retryNonce]);
 
   useEffect(() => {
-    function handleOnline() {
-      retryQueuedProgress().then(({ remaining }) => {
+    if (isRestoring) return;
+    let active = true;
+
+    function retryPendingQueue(retryCurrentSnapshot = false) {
+      if (!navigator.onLine || !hasQueuedProgress(config.id)) {
+        if (retryCurrentSnapshot) {
+          setRetryNonce((value) => value + 1);
+        }
+        return;
+      }
+
+      const saveVersion =
+        progressSaveTrackerRef.current.getLatestAttemptId();
+      retryQueuedProgressOnce().then(({ remaining, results }) => {
+        if (!active) return;
+        if (
+          progressSaveTrackerRef.current.getLatestAttemptId() !== saveVersion
+        ) {
+          return;
+        }
+        results.forEach(({ experimentId, revision, progress, result }) => {
+          if (
+            experimentId === config.id &&
+            result === "synced"
+          ) {
+            progressSaveTrackerRef.current.markSaved(
+              progressSnapshotSignature(config.id, progress),
+              revision,
+              saveVersion,
+            );
+          }
+        });
+        if (retryCurrentSnapshot && !results.some(
+          ({ experimentId, result }) =>
+            experimentId === config.id && result === "synced",
+        )) {
+          setRetryNonce((value) => value + 1);
+        }
         if (hasPendingRemoteReset(config.id)) {
           setSyncState("local-reset");
         } else {
-          setSyncState(remaining ? "offline" : "synced");
+          setSyncState(
+            hasQueuedProgress(config.id) || remaining ? "offline" : "synced",
+          );
+        }
+      }).catch(() => {
+        if (active) {
+          setSyncState("offline");
         }
       });
     }
+
+    retryPendingQueue();
+    function handleOnline() {
+      retryPendingQueue(true);
+    }
+
     window.addEventListener("online", handleOnline);
-    return () => window.removeEventListener("online", handleOnline);
-  }, [config.id]);
+    return () => {
+      active = false;
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [config.id, isRestoring]);
 
   function toggleComponent(component) {
+    setWorkspaceDirty(true);
     setWorkspaceState((previous) => ({
       ...previous,
       components: previous.components.includes(component)
@@ -191,6 +329,8 @@ export default function ExperimentWorkspace() {
   }
 
   function closeSwitch() {
+    if (workspaceState.actions.switchClosed) return;
+    setWorkspaceDirty(true);
     setWorkspaceState((previous) => ({
       ...previous,
       actions: { ...previous.actions, switchClosed: true },
@@ -198,6 +338,7 @@ export default function ExperimentWorkspace() {
   }
 
   function triggerDanger() {
+    setWorkspaceDirty(true);
     setWorkspaceState((previous) => ({
       ...previous,
       activeWarnings: ["SHORT_CIRCUIT"],
@@ -220,6 +361,7 @@ export default function ExperimentWorkspace() {
   }
 
   function clearDanger() {
+    setWorkspaceDirty(true);
     setWorkspaceState((previous) => ({ ...previous, activeWarnings: [] }));
     setShowWarning(null);
   }
@@ -279,11 +421,26 @@ export default function ExperimentWorkspace() {
       workspaceState: resetWorkspace,
     };
     dispatch({ type: "RESET_PROGRESS" });
-    resetProgressLocally(config.id, resetProgress, resetWorkspace);
+    progressSaveTrackerRef.current.reset();
+    if (retryTimerRef.current) {
+      window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    const resetSaved = resetProgressLocally(
+      config.id,
+      resetProgress,
+      resetWorkspace,
+    );
     setWorkspaceState(resetWorkspace);
+    setWorkspaceDirty(false);
     setShowResetConfirm(false);
-    setSyncState("local-reset");
-    setFeedback({ kind: "info", message: "Progress restarted. You are at step 1." });
+    setSyncState(resetSaved ? "local-reset" : "storage-error");
+    setFeedback({
+      kind: resetSaved ? "info" : "error",
+      message: resetSaved
+        ? "Progress restarted on this device. Server progress was not reset."
+        : "Progress restarted for this session, but browser storage could not save the reset.",
+    });
   }
 
   const elapsed = `${String(Math.floor(progress.elapsedSeconds / 60)).padStart(2, "0")}:${String(progress.elapsedSeconds % 60).padStart(2, "0")}`;
@@ -306,6 +463,8 @@ export default function ExperimentWorkspace() {
               ? "Waiting to sync"
               : syncState === "local-reset"
                 ? "Reset saved on this device"
+                : syncState === "storage-error"
+                  ? "Storage unavailable"
                 : syncState}
           </div>
           <button className="text-link" type="button" onClick={() => navigate("/experiments")}>Catalog</button>
@@ -401,7 +560,10 @@ export default function ExperimentWorkspace() {
                     Topology
                     <select
                       value={workspaceState.topology}
-                      onChange={(event) => setWorkspaceState((previous) => ({ ...previous, topology: event.target.value }))}
+                      onChange={(event) => {
+                        setWorkspaceDirty(true);
+                        setWorkspaceState((previous) => ({ ...previous, topology: event.target.value }));
+                      }}
                     >
                       <option value="none">Choose topology</option>
                       <option value="series">Series</option>
@@ -416,10 +578,13 @@ export default function ExperimentWorkspace() {
                       max="12"
                       step="0.1"
                       value={workspaceState.metrics.voltage}
-                      onChange={(event) => setWorkspaceState((previous) => ({
-                        ...previous,
-                        metrics: { ...previous.metrics, voltage: Number(event.target.value) },
-                      }))}
+                      onChange={(event) => {
+                        setWorkspaceDirty(true);
+                        setWorkspaceState((previous) => ({
+                          ...previous,
+                          metrics: { ...previous.metrics, voltage: Number(event.target.value) },
+                        }));
+                      }}
                     />
                   </label>
                 </div>

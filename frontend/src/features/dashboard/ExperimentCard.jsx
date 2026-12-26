@@ -27,7 +27,10 @@ export default function ExperimentCard({ experiment, progress = null }) {
     status === "in_progress" &&
     Number(experiment.totalSteps) > 0 &&
     completedStepCount >= Number(experiment.totalSteps);
-  const action = status === "completed"
+  const isGuidedExperiment = experiment.slug === "ohms-law";
+  const action = !isGuidedExperiment
+    ? "Coming soon"
+    : status === "completed"
     ? "Review results"
     : quizReady
       ? "Complete post-lab quiz"
@@ -36,11 +39,9 @@ export default function ExperimentCard({ experiment, progress = null }) {
         : status === "not_started"
           ? "Start lab"
           : "Open lab";
-  const destination =
-    status === "completed" || quizReady
-      ? `/experiments/${experiment.slug}/summary`
-      : `/experiments/${experiment.slug}/workspace`;
-
+  const destination = status === "completed" || quizReady
+    ? `/experiments/${experiment.slug}/summary`
+    : `/experiments/${experiment.slug}/workspace`;
   return (
     <article className="experiment-card">
       <div className="experiment-image">
@@ -95,13 +96,23 @@ export default function ExperimentCard({ experiment, progress = null }) {
               </strong>
             </div>
           )}
-        <Link
-          to={destination}
-          className={`button button-${status === "completed" ? "secondary" : "primary"} card-action`}
-        >
-          {action}
-          <Icon name="arrow" size={16} />
-        </Link>
+        {isGuidedExperiment ? (
+          <Link
+            to={destination}
+            className={`button button-${status === "completed" ? "secondary" : "primary"} card-action`}
+          >
+            {action}
+            <Icon name="arrow" size={16} />
+          </Link>
+        ) : (
+          <button
+            className="button button-primary card-action"
+            type="button"
+            disabled
+          >
+            {action}
+          </button>
+        )}
       </div>
     </article>
   );
