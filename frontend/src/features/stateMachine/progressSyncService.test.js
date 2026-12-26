@@ -344,3 +344,45 @@ test("storage write failures do not throw or report persistence success", async 
     }
   }
 });
+
+test("an older on-disk queue revision does not supersede a newer save when writes fail", async () => {
+  const originalStorage = globalThis.localStorage;
+  const originalPost = api.post;
+  const experimentId = "older-queue-storage-failure-test";
+  const progress = { currentStep: 3, completedSteps: [1, 2] };
+  let postCount = 0;
+  globalThis.localStorage = {
+    getItem(key) {
+      if (key === "virtuallab-progress-queue") {
+        return JSON.stringify([{
+          id: `${experimentId}-1`,
+          experimentId,
+          revision: 1,
+          progress: { currentStep: 2, completedSteps: [1] },
+        }]);
+      }
+      return null;
+    },
+    setItem() {
+      throw new Error("storage unavailable");
+    },
+  };
+  api.post = async () => {
+    postCount += 1;
+    return { data: {} };
+  };
+
+  try {
+    const result = await saveProgress(experimentId, progress);
+
+    assert.equal(result, "storage-error");
+    assert.notEqual(result, "superseded");
+    assert.equal(postCount, 1);
+  } finally {
+    try {
+      globalThis.localStorage = originalStorage;
+    } finally {
+      api.post = originalPost;
+    }
+  }
+});

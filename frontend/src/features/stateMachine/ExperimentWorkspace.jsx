@@ -55,6 +55,7 @@ export default function ExperimentWorkspace() {
   const [isRestoring, setIsRestoring] = useState(true);
   const elapsedSecondsRef = useRef(progress.elapsedSeconds);
   const progressSaveTrackerRef = useRef(createProgressSaveTracker());
+  const queuedRetryRef = useRef(null);
   const retryTimerRef = useRef(null);
   const retryDelayRef = useRef(INITIAL_SAVE_RETRY_DELAY);
   const [retryNonce, setRetryNonce] = useState(0);
@@ -67,6 +68,20 @@ export default function ExperimentWorkspace() {
   const isFinished = progress.completedSteps.length === config.steps.length;
   const currentStep = config.steps.find((step) => step.stepNumber === progress.currentStep);
   const percent = Math.round((progress.completedSteps.length / config.steps.length) * 100);
+
+  async function retryQueuedProgressOnce() {
+    if (!queuedRetryRef.current) {
+      const retry = retryQueuedProgress();
+      queuedRetryRef.current = retry;
+      const clearRetry = () => {
+        if (queuedRetryRef.current === retry) {
+          queuedRetryRef.current = null;
+        }
+      };
+      retry.then(clearRetry, clearRetry);
+    }
+    return queuedRetryRef.current;
+  }
 
   useEffect(() => {
     let active = true;
@@ -173,7 +188,15 @@ export default function ExperimentWorkspace() {
         retryDelayRef.current = INITIAL_SAVE_RETRY_DELAY;
       }
       if (navigator.onLine && result === "synced") {
-        const retryResult = await retryQueuedProgress();
+        let retryResult;
+        try {
+          retryResult = await retryQueuedProgressOnce();
+        } catch {
+          if (progressSaveTrackerRef.current.isLatest(attempt)) {
+            setSyncState("offline");
+          }
+          return;
+        }
         if (!progressSaveTrackerRef.current.isLatest(attempt)) return;
         if (hasPendingRemoteReset(config.id)) {
           setSyncState("local-reset");
@@ -231,11 +254,21 @@ export default function ExperimentWorkspace() {
   }, [isRestoring, workspaceDirty, progress.completedSteps, progress.hintsUsed, progress.mistakes, progress.currentStep, isFinished, workspaceState, config.id, retryNonce]);
 
   useEffect(() => {
-    function handleOnline() {
+    if (isRestoring) return;
+    let active = true;
+
+    function retryPendingQueue(retryCurrentSnapshot = false) {
+      if (!navigator.onLine || !hasQueuedProgress(config.id)) {
+        if (retryCurrentSnapshot) {
+          setRetryNonce((value) => value + 1);
+        }
+        return;
+      }
+
       const saveVersion =
         progressSaveTrackerRef.current.getLatestAttemptId();
-      retryQueuedProgress().then(({ remaining, results }) => {
-        setRetryNonce((value) => value + 1);
+      retryQueuedProgressOnce().then(({ remaining, results }) => {
+        if (!active) return;
         if (
           progressSaveTrackerRef.current.getLatestAttemptId() !== saveVersion
         ) {
@@ -253,16 +286,37 @@ export default function ExperimentWorkspace() {
             );
           }
         });
+        if (retryCurrentSnapshot && !results.some(
+          ({ experimentId, result }) =>
+            experimentId === config.id && result === "synced",
+        )) {
+          setRetryNonce((value) => value + 1);
+        }
         if (hasPendingRemoteReset(config.id)) {
           setSyncState("local-reset");
         } else {
-          setSyncState(remaining ? "offline" : "synced");
+          setSyncState(
+            hasQueuedProgress(config.id) || remaining ? "offline" : "synced",
+          );
+        }
+      }).catch(() => {
+        if (active) {
+          setSyncState("offline");
         }
       });
     }
+
+    retryPendingQueue();
+    function handleOnline() {
+      retryPendingQueue(true);
+    }
+
     window.addEventListener("online", handleOnline);
-    return () => window.removeEventListener("online", handleOnline);
-  }, [config.id]);
+    return () => {
+      active = false;
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [config.id, isRestoring]);
 
   function toggleComponent(component) {
     setWorkspaceDirty(true);

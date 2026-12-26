@@ -194,7 +194,7 @@ async function postIfLatest(update, epoch) {
   if (
     getEpoch(experimentId) !== epoch ||
     getLatestRevision(experimentId) !== revision ||
-    (newestQueued && newestQueued.revision !== revision)
+    (newestQueued && newestQueued.revision > revision)
   ) {
     return "superseded";
   }
